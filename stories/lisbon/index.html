@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lisbon Café Mystery</title>
+<meta name="claude:search" content="An interactive mystery game for learning English at B1+ level. The player explores an illustrated map of Lisbon, questions suspects, collects clues and answers grammar and vocabulary questions in short dialogues over six episodes. Similar to a visual novel or a graded reader detective story.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fffaf7;--paper:#fff;--ink:#4b2a4c;--muted:#86677f;--line:#efdfe6;--pink:#ffe1ec;--pink2:#f59ab9;--peach:#ffe6d3;--yellow:#fff3c2;--red:#d2436f;--green:#23875f;--greenbg:#e6f5ee;--redbg:#fdebf1;--brown:#5b3a2c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1d28;color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #f59a5e;outline-offset:2px}
+.serif{font-family:Fraunces,Georgia,serif;font-weight:500}
+.pen{font-family:Caveat,cursive;font-weight:700;color:var(--red)}
+.ko{font-family:'Gowun Dodum',sans-serif}
+/* intro */
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+#intro .top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);font:500 20px Fraunces,Georgia,serif}
+#intro .top i{width:26px;height:26px;border-radius:50%;background:conic-gradient(#ffc9dc 0 33%,#ffd0ab 0 66%,#ffe680 0)}
+#intro .in{flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,80px);padding:24px;flex-wrap:wrap}
+#intro h1{font:400 clamp(36px,6vw,56px)/1.05 Fraunces,Georgia,serif;margin:0 0 8px}
+#intro p{max-width:420px;margin:0 0 18px;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.door{position:relative;width:200px;height:320px;perspective:900px;border:0;background:none;padding:0}
+.door .frame{position:absolute;inset:0;border-radius:100px 100px 8px 8px;background-position:57% 40%;background-size:700% auto;border:3px solid var(--ink)}
+.door .leaf{position:absolute;inset:0;border-radius:100px 100px 8px 8px;background:var(--pink2);border:3px solid var(--ink);transform-origin:left center;transition:transform 1.1s cubic-bezier(.5,0,.2,1)}
+.door .leaf::before{content:"";position:absolute;left:22px;right:22px;top:40px;height:96px;border-radius:60px 60px 4px 4px;border:3px solid var(--ink);background:var(--pink)}
+.door .leaf::after{content:"";position:absolute;right:22px;top:170px;width:16px;height:16px;border-radius:50%;background:#f5cf55;border:3px solid var(--ink)}
+.door.open .leaf{transform:rotateY(-105deg)}
+.door .hint{position:absolute;right:-30px;top:-34px;transform:rotate(6deg);font-size:26px}
+/* game */
+#game{position:fixed;inset:0;display:flex;flex-direction:column;background:#2b1d28}
+#game:not([hidden]){display:flex}
+#wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#bgblur{position:absolute;inset:-40px;background-position:center;background-size:cover;filter:blur(24px) brightness(.7)}
+#stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+#world{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.2s cubic-bezier(.45,0,.2,1)}
+#world img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#night{position:absolute;inset:0;background:#1d2747;mix-blend-mode:multiply;opacity:0;pointer-events:none;transition:opacity 1s}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:0}
+.pin .lb{background:#fffaf0;border:1.5px solid var(--brown);color:var(--brown);border-radius:8px;padding:2px 8px;font-size:clamp(10px,1.05vw,14px);font-weight:600;white-space:nowrap;box-shadow:0 2px 0 rgba(91,58,44,.25)}
+.pin .dot{width:12px;height:12px;border-radius:50%;background:var(--pink2);border:2px solid #fff;box-shadow:0 0 0 1.5px var(--brown)}
+.pin.now .lb{background:var(--ink);color:#fffaf7;border-color:var(--ink)}
+.pin.now .dot{background:#f59a5e;animation:pulse 1.4s infinite}
+.pin.done .lb::before{content:"✓ ";color:var(--green)}
+.pin.lock{opacity:.8}.pin.lock .lb{background:#f3ecef;border-style:dashed;color:var(--muted)}
+.pin.lock .dot{background:#cbb0c4}
+@keyframes pulse{0%{box-shadow:0 0 0 1.5px var(--brown),0 0 0 0 rgba(245,154,94,.7)}100%{box-shadow:0 0 0 1.5px var(--brown),0 0 0 14px rgba(245,154,94,0)}}
+#me{position:absolute;transform:translate(-50%,4px);transition:left 1.2s ease-in-out,top 1.2s ease-in-out;pointer-events:none;z-index:3}
+#me b{display:grid;place-items:center;width:clamp(26px,2.4vw,34px);height:clamp(26px,2.4vw,34px);border-radius:50% 50% 50% 0;transform:rotate(135deg);background:#8a2f3c;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#me b span{transform:rotate(-135deg);color:#fff;font:700 13px Fraunces,serif}
+/* hud */
+.hud{position:relative;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-bottom:1.5px solid var(--brown);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fffaf0;border:1.5px solid var(--brown);color:var(--brown);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;min-height:36px;white-space:nowrap}
+button.chip:hover{background:var(--yellow)}
+.chip .n{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 6px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.title{text-align:center;line-height:1.15}
+.title small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.title b{font:500 clamp(16px,1.6vw,22px) Fraunces,serif}
+#mission{position:relative;z-index:5;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;padding:8px 12px;background:var(--bg);border-top:1.5px solid var(--brown)}
+#mission .m{flex:1 1 320px;background:#fffaf7;border:1.5px solid var(--brown);border-radius:14px;padding:8px 14px}
+#mission .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#hearts{flex:0 1 250px;background:var(--pink);border:1.5px solid var(--brown);border-radius:14px;padding:8px 14px;font-size:13px}
+.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;flex:1}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink2),#f59a5e);transition:width .6s}
+.hr{display:flex;align-items:center;gap:8px}.hr span{width:84px;font-size:12px}
+/* panels */
+.sheet{position:absolute;z-index:8;background:var(--bg);border:1.5px solid var(--brown);border-radius:16px;box-shadow:0 14px 40px rgba(40,20,30,.35)}
+#card{left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));padding:16px 18px}
+#card h3{margin:0;font:500 24px/1.15 Fraunces,serif}
+#card .kr{font-size:15px;color:var(--muted)}
+#card p{margin:8px 0}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--pink);border:1px solid var(--pink2);margin:2px 4px 2px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dlg{left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100% - 24px));padding:14px 18px;display:flex;gap:14px;align-items:flex-start}
+.face{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--brown);font:500 26px Fraunces,serif;color:var(--brown)}
+#dlg .body{flex:1}
+#dlg .who{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#dlg .txt{font:400 clamp(18px,1.8vw,22px)/1.4 Fraunces,serif;margin:2px 0 6px}
+#dlg .es{font-size:14px;color:var(--muted);margin:0 0 6px}
+.opts{display:grid;gap:6px;margin:6px 0}
+.tin{display:flex;gap:6px;margin:8px 0}.tin input{flex:1;padding:8px 10px;border-radius:8px;border:2px solid var(--sand);font:inherit;font-size:15px;background:var(--cream);color:var(--ink)}.tin input:focus{border-color:var(--pink2);outline:none}
+.opt{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:500}
+.opt:hover{border-color:var(--pink2)}
+.opt.ok{background:var(--greenbg);border-color:var(--green)}.opt.bad{background:var(--redbg);border-color:var(--red)}
+.fb{border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px;margin:4px 0}
+.fb.ok{background:var(--greenbg);color:var(--green)}.fb.bad{background:var(--redbg);color:var(--red)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:46px;padding:6px;border-radius:10px}
+.built{border:1.5px dashed var(--muted)}.bank{background:#fdf5f7}
+.tile{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;min-height:38px;font-weight:600}
+.built .tile{background:var(--peach)}
+.word{display:flex;gap:12px;align-items:center;background:var(--yellow);border:1px solid #f1d77a;border-radius:12px;padding:10px 14px;margin:4px 0}
+.word b{font:500 24px Fraunces,serif}
+#side{top:12px;right:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column}
+#side header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+#side header b{font:500 20px Fraunces,serif}
+#side .sc{overflow:auto;padding:12px 16px;display:grid;gap:8px}
+.bub{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;max-width:90%}
+.bub.me{justify-self:end;background:var(--pink);border-radius:14px 14px 4px 14px}
+.bub small{display:block;font-size:11px;color:var(--muted)}
+.nb{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.nb b{font-weight:600}.nb span{color:var(--muted);text-align:right}
+#scene{position:absolute;inset:0;z-index:6;background-position:center;background-size:cover;opacity:0;transition:opacity .7s;pointer-events:none}
+#scene.on{opacity:1;pointer-events:auto}
+#scene .ch{position:absolute;bottom:-18%;height:108%;opacity:0;transition:opacity .4s,filter .3s,transform .3s;filter:drop-shadow(0 6px 14px rgba(40,20,30,.35));z-index:2}
+#scene .ch.show{opacity:1}#scene .l{left:5%}#scene .r{right:5%}
+#scene .ch.dim{filter:brightness(.6) saturate(.85)}#scene .ch.speak{transform:translateY(-1.2%)}
+.face img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#sceneTint{position:absolute;inset:0;background:#1d2747;mix-blend-mode:multiply;opacity:0;transition:opacity 1s;pointer-events:none;z-index:3}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fffaf7;border-radius:12px;padding:10px 18px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .3s;opacity:0;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+#end{inset:0;margin:auto;width:min(520px,calc(100% - 24px));height:fit-content;padding:26px;text-align:center}
+#end h2{font:400 40px/1.05 Fraunces,serif;margin:4px 0 8px}
+[hidden]{display:none!important}
+#stage:has(#scene.on) #pins,#stage:has(#scene.on) #me{opacity:0;transition:opacity .4s}
+#stage:has(#scene.on) #world img{filter:blur(2.5px) saturate(.95)}
+@media (max-width:700px){#dlg{flex-direction:column}.face{width:44px;height:44px;font-size:18px}#mission .m{padding:6px 10px;font-size:14px}#hearts{display:none}.title{display:none}}
+@media (max-width:760px){
+body.mob #stage{aspect-ratio:auto}
+body.mob #world{right:auto;bottom:auto;touch-action:pan-y}
+body.mob .pin .lb{font-size:12px;padding:2px 7px}
+body.mob .hud{gap:6px;padding:6px 8px;justify-content:center}
+body.mob .hud .grp{gap:6px;justify-content:center}
+body.mob .chip{flex:none}
+body.mob .chip{font-size:13px;padding:3px 10px;min-height:34px}
+body.mob #mission{padding:6px 8px}
+body.mob #mission .m{padding:6px 10px;font-size:14px;line-height:1.35}
+body.mob #card,body.mob #dlg{left:8px;right:8px;bottom:8px;width:auto;transform:none;max-height:58%;overflow:auto;padding:12px 14px}
+body.mob #dlg{flex-direction:row;gap:10px}
+body.mob .face{width:42px;height:42px;font-size:18px}
+body.mob #dlg .txt{font-size:18px}
+body.mob .opt{padding:8px 12px;min-height:42px;font-size:15px}
+body.mob #card h3{font-size:21px}
+body.mob #scene .ch{height:74%;bottom:-6%}
+body.mob #scene .l{left:1%}body.mob #scene .r{right:1%}
+body.mob #side{top:8px;right:8px;left:8px;width:auto;max-height:calc(100% - 16px)}
+body.mob #end{padding:18px}
+body.mob #end h2{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){#world,#me,.door .leaf{transition:none}.pin.now .dot{animation:none}}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="top"><i></i>English class</div>
+  <div class="in">
+    <div>
+      <div class="pen" style="font-size:28px;transform:rotate(-3deg);display:inline-block">New mystery!</div>
+      <h1>The Lisbon Café Mystery</h1>
+      <p>A mystery where <b>you</b> are the detective. You are a travel writer in Lisbon to write about the oldest café in the city. But the night before she shares her famous secret, the owner disappears… Find the clues, talk to the suspects and learn English in every scene. Turn your sound on!</p>
+      <div class="row" style="margin-bottom:16px"><span class="tag">6 episodes</span><span class="tag" style="background:var(--peach);border-color:#f5c29b">Level B1+</span><span class="tag" style="background:var(--yellow);border-color:#f1d77a">About 10 minutes each</span></div>
+      <button class="btn pri" id="openBtn">Open the door</button>
+    </div>
+    <button class="door" id="door" aria-label="Open the door to Lisbon"><div class="frame"></div><div class="leaf"></div><span class="hint pen">click me</span></button>
+  </div>
+</div>
+
+<div id="game" hidden>
+    <div class="hud">
+      <div class="grp" style="justify-content:flex-start"><button class="chip" id="closeBtn">← Close the door</button><button class="chip" id="nbBtn">Notebook</button><button class="chip" id="sndBtn">Sound on</button></div>
+      <div class="title"><small id="epNum">Episode 1</small><b id="epTitle"></b></div>
+      <div class="grp"><span class="chip" id="wordsChip">Words 0</span><button class="chip" id="wx" title="Tap to change the weather">Lisbon</button><button class="chip" id="phoneBtn">Phone <span class="n" id="unread" hidden>1</span></button></div>
+    </div>
+  <div id="wrap"><div id="bgblur"></div>
+  <div id="stage">
+    <div id="world"><img src="" alt="Illustrated map of Lisbon with hills, yellow trams, the river, the old café, the viewpoint and the warehouses"><div id="night"></div><div id="pins"></div><div id="me"><b><span>A</span></b></div></div>
+    <div id="scene"><div id="sceneTint"></div><img class="ch l" id="chL" src="" alt="Adriana"><img class="ch r" id="chR" alt=""></div>
+    <canvas id="fx"></canvas>
+    <div id="card" class="sheet" hidden></div>
+    <div id="dlg" class="sheet" hidden></div>
+    <div id="side" class="sheet" hidden></div>
+    <div id="end" class="sheet" hidden></div>
+    <div id="toast"></div>
+  </div>
+  </div>
+    <div id="mission"><div class="m"><div class="k">Mission</div><div id="mtext"></div></div><div id="hearts"><div class="k" style="font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Your case</div><div id="meters"></div></div></div>
+</div>
+
+<script>
+{
+const L=(who,text,es,ex)=>({who,text,es,ex});
+const C=(prompt,opts)=>({type:'choice',prompt,opts});
+const G=(prompt,before,after,opts,ans,fb)=>({type:'gap',prompt,before,after,opts,ans,fb});
+const W=(en,es,ex)=>({type:'word',en,es,ex});
+const FX=k=>({type:'sfx',k});
+const ok=(t,fb,heart)=>({t,ok:1,fb,heart});
+const no=(t,fb)=>({t,fb});
+const T=(prompt,context,ans,fb)=>({type:'type',prompt,context,ans,fb});
+const R=(count)=>({type:'review',count:count||6});
+const IF=(heart,min,then,els)=>({type:'cond',heart,min,then:then||[],else:els||[]});
+const CFG={"title": "The Lisbon Café Mystery", "kicker": "New mystery!", "city": "Lisbon", "level": "B1+", "episodes": 6, "length": "About 10 minutes each", "intro": "A mystery where <b>you</b> are the detective. You are a travel writer in Lisbon to write about the oldest café in the city. But the night before she shares her famous secret, the owner disappears… Find the clues, talk to the suspects and learn English in every scene. Turn your sound on!", "search": "An interactive mystery game for learning English at B1+ level. The player explores an illustrated map of Lisbon, questions suspects, collects clues and answers grammar and vocabulary questions in short dialogues over six episodes. Similar to a visual novel or a graded reader detective story.", "mapAlt": "Illustrated map of Lisbon with hills, yellow trams, the river, the old café, the viewpoint and the warehouses", "initial": "A", "hero": "Adriana", "store": "lisbonMystery1", "tz": "Europe/Lisbon", "monthT": [11, 12, 14, 16, 18, 21, 24, 24, 22, 19, 14, 12], "meterTitle": "Your case", "meterIcon": "★", "meters": [{"k": "clues", "n": "Clues found", "start": 0}, {"k": "danger", "n": "Danger", "start": 10, "col": "linear-gradient(90deg,#f0b46a,#c8371e)"}]};
+
+CFG.sky=m=>[11,0,1].includes(m)?{clear:45,cloudy:30,rain:25,snow:0}:[5,6,7].includes(m)?{clear:80,cloudy:17,rain:3,snow:0}:{clear:55,cloudy:28,rain:17,snow:0};
+
+const EPISODES=[
+ {title:'The Oldest Café in Lisbon',img:'beatriz',teaser:'Dona Beatriz has disappeared. Her cup is broken. Her door was open…',
+  missions:[{p:'hotel',k:'l1a',m:'Check in at Casa Azul, your guesthouse in Alfama.'},{p:'cafe',k:'l1b',m:'Interview Dona Beatriz at Café Aurora for your article.'},{p:'fado',k:'l1c',m:'Beatriz invited you to a fado night. Go and listen!'},{p:'cafe',k:'l1d',m:'Morning. Go back to Café Aurora for your second interview.'}]},
+ {title:'Four Suspects',img:'tiago',teaser:'Tiago wants to sell the café. Who else wanted Beatriz out of the way?',
+  missions:[{p:'police',k:'l2a',m:'Report the disappearance to the police.'},{p:'cafe',k:'l2b',m:'Talk to Inês, the young barista.'},{p:'hotel',k:'l2c',m:'A man in a grey suit is asking about you at the guesthouse.'},{p:'viewpoint',k:'l2d',m:'Beatriz’s favourite place is the viewpoint. Look for clues.'}]},
+ {title:'The Secret Blend',img:'ines',teaser:'Someone is following you. And Inês is hiding something.',
+  missions:[{p:'warehouse',k:'l3a',m:'Visit the old coffee warehouse by the river.'},{p:'fado',k:'l3b',m:'Ask Rui, the fado singer, about Beatriz’s past.'},{p:'tram',k:'l3c',m:'Take tram 28 back to Chiado.'},{p:'cafe',k:'l3d',m:'Tiago has called a meeting at the café.'}]},
+ {title:'Locked In',img:'tiago',teaser:'Inês is Beatriz’s granddaughter. Does Tiago know?',
+  missions:[{p:'hotel',k:'l4a',m:'Look at the photos you took. Something is wrong.'},{p:'warehouse',k:'l4b',m:'Go back to the warehouse at night.'},{p:'police',k:'l4c',m:'Tell Inspector Sousa what happened.'},{p:'cafe',k:'l4d',m:'Inês wants to tell you the truth.'}]},
+ {title:'The Pastry Shop',img:'beatriz',teaser:'Beatriz is alive. Now you need a plan.',
+  missions:[{p:'belem',k:'l5a',m:'Follow the last clue to Belém.'},{p:'viewpoint',k:'l5b',m:'Plan the trap with Beatriz and Inês.'},{p:'hotel',k:'l5c',m:'Write a fake article to trick Tiago.'},{p:'tram',k:'l5d',m:'Take the tram. Send the message.'}]},
+ {title:'The Last Cup',img:null,teaser:'Case closed. Thank you for playing The Lisbon Café Mystery!',
+  missions:[{p:'cafe',k:'l6a',m:'The trap. Tiago is coming to the café at five.'},{p:'police',k:'l6b',m:'Give the recording to Inspector Sousa.'},{p:'fado',k:'l6c',m:'A party at the fado house.'},{p:'viewpoint',k:'l6d',m:'Sunset at the viewpoint. Your last decision.'}]}
+];
+
+const B=(prompt,opts)=>({type:'branch',prompt,dec:1,opts});
+const D=(t,set,note,then,heart)=>({t,set,note,then:then||[],heart:heart||null});
+const SCENES={
+/* ---------- EPISODE 1 ---------- */
+l1a:[
+ L('narr','Lisbon. It’s {T} degrees{W}. A yellow tram climbs the hill outside your window.','Lisboa. Hace {T} grados{WE}. Un tranvía amarillo sube la cuesta delante de tu ventana.'),
+ L('recep','Bom dia! Welcome to Casa Azul. You must be the travel writer from Seville!','¡Buenos días! Bienvenida a Casa Azul. ¡Usted debe de ser la escritora de viajes de Sevilla!'),
+ C('Introduce yourself.',[ok('That’s right. I’m Adriana. I’m writing an article about the best cafés in Europe.','Perfect! Present continuous for a project happening now.'),no('That’s right. I’m Adriana. I write an article now about the cafés.','For something happening around now: I’m writing.'),no('That’s right. I’m Adriana. I’m write an article.','Present continuous: I’m writing.')]),
+ W('guesthouse','casa de huéspedes, pensión','We stayed in a small guesthouse by the sea.'),
+ L('recep','Then you have to visit Café Aurora in Chiado. It’s been open since 1898. Dona Beatriz makes the best coffee in Portugal.','Entonces tiene que visitar el Café Aurora en el Chiado. Está abierto desde 1898. Doña Beatriz hace el mejor café de Portugal.'),
+ G('Complete.','Café Aurora','open since 1898.',['has been','is','was'],'has been','From the past until now: present perfect. It has been open since…'),
+ L('narr','Your phone buzzes. A message from your editor.','Tu móvil vibra. Un mensaje de tu editora.'),
+ {type:'msg',from:'editor',text:'Adriana! Don’t forget: the article is due on Friday. Get us a great story!',es:'¡Adriana! No lo olvides: el artículo hay que entregarlo el viernes. ¡Consíguenos una buena historia!',reply:[{t:'Don’t worry, I’ll get you a great story.',ok:1},{t:'Don’t worry, I’ll getting a great story.'}]}
+],
+l1b:[
+ L('narr','Café Aurora: mirrors, blue tiles, a long wooden bar and the smell of fresh coffee.','Café Aurora: espejos, azulejos azules, una larga barra de madera y olor a café recién hecho.'),
+ L('beatriz','So you’re the writer! Sit down, querida. You’ll have a bica first. Nobody asks questions on an empty cup.','¡Así que tú eres la escritora! Siéntate, querida. Primero te tomas una bica. Nadie hace preguntas con la taza vacía.'),
+ W('tiles','azulejos','The walls are covered in blue tiles.'),
+ C('Ask your first question.',[ok('How long have you been running the café?','"Fifty-two years. My mother ran it before me."'),no('How long are you running the café?','Duration until now: present perfect continuous. How long have you been running…?'),no('Since when do you run the café?','More natural: How long have you been running the café?')]),
+ L('beatriz','People come from all over the world for our coffee. We use a secret blend. My grandfather created it in 1898.','Viene gente de todo el mundo por nuestro café. Usamos una mezcla secreta. La creó mi abuelo en 1898.'),
+ G('Complete.','The blend','by her grandfather in 1898.',['was created','created','has created'],'was created','Passive past: was + past participle.'),
+ L('beatriz','A big coffee company wants to buy the recipe. My nephew Tiago wants me to sell. But I have a different idea… Come back tomorrow morning and I’ll tell you everything.','Una gran empresa de café quiere comprar la receta. Mi sobrino Tiago quiere que la venda. Pero yo tengo otra idea… Vuelve mañana por la mañana y te lo contaré todo.'),
+ C('Answer Beatriz.',[ok('I can’t wait! I’ll be here at nine.','She winks at you.',['clues',5]),no('I can’t wait! I’ll be here in nine.','Times: at nine.')]),
+ W('blend','mezcla (de café, de té)','This is our house blend.')
+],
+l1c:[
+ L('narr','A small, dark room. Candles. A guitar. A man in black begins to sing. The song is so sad that people close their eyes.','Una sala pequeña y oscura. Velas. Una guitarra. Un hombre de negro empieza a cantar. La canción es tan triste que la gente cierra los ojos.'),
+ FX('musicbox'),
+ L('rui','This song is for an old friend. She is sitting at the back… Beatriz, it’s for you.','Esta canción es para una vieja amiga. Está sentada al fondo… Beatriz, es para ti.'),
+ C('How do you feel?',[ok('I was really moved. It was such a beautiful song.','Yes! -ed for how you feel, -ing/-ful for the thing.'),no('I was really moving. The song was so moved.','How you feel: moved. The thing: moving.')]),
+ W('fado','fado (canción tradicional portuguesa)','We listened to fado in a small restaurant.'),
+ L('narr','At midnight you see Beatriz talking angrily to a young man in an expensive jacket. He hits the table and leaves.','A medianoche ves a Beatriz hablando enfadada con un joven con una chaqueta cara. Da un golpe en la mesa y se va.'),
+ FX('crash'),
+ C('Ask Rui.',[ok('Who was the man who was arguing with Beatriz?','"Tiago, her nephew. He always wants money."',['clues',10]),no('Who was the man which argued with Beatriz?','For people: who (not which).')]),
+ G('Complete.','Tiago is the nephew','wants to sell the café.',['who','which','where'],'who','Relative pronoun for people: who.'),
+ W('to argue','discutir','They were arguing about money.'),
+ L('narr','Tiago runs out of the fado house into the dark street. Beatriz looks tired and sad.','Tiago sale corriendo de la casa de fado a la calle oscura. Beatriz parece cansada y triste.'),
+ B('What do you do?',[
+  D('Follow Tiago. Quietly.',{f_follow:1},'This will matter later.',[L('narr','In a narrow street, Tiago meets a tall man in a grey suit. You hear only two words: "two million". Then they see you, and you hide in a doorway.','En una calle estrecha, Tiago se encuentra con un hombre alto de traje gris. Solo oyes dos palabras: "dos millones". Te ven y te escondes en un portal.')],['clues',10]),
+  D('Stay with Beatriz and walk her home.',{f_follow:0},'Dona Beatriz will remember that.',[L('beatriz','Thank you for staying, querida. Listen… if anything happens to me, follow the little bird.','Gracias por quedarte, querida. Escucha… si me pasa algo, sigue al pajarito.'),L('narr','You don’t understand. Not yet.','No lo entiendes. Todavía no.')],['clues',5])
+ ])
+],
+l1d:[
+ L('narr','Nine o’clock. The café door is open. The lights are on. But there is nobody inside.','Las nueve. La puerta del café está abierta. Las luces encendidas. Pero no hay nadie dentro.'),
+ FX('step'),
+ L('narr','On the bar: a broken cup, a cold coffee and Beatriz’s reading glasses.','En la barra: una taza rota, un café frío y las gafas de leer de Beatriz.'),
+ FX('twist'),
+ C('What do you think?',[ok('Something must have happened to her last night.','Yes. Must have + past participle: I’m sure about the past.',['clues',5]),no('Something must happen to her last night.','For the past: must have happened.'),no('Something must to have happened.','No "to" after must.')]),
+ G('Make a deduction.','She','have gone on holiday. She left her glasses!',['can’t','must','should'],'can’t','Can’t have = I’m sure it didn’t happen.'),
+ L('narr','Under the cup there is a small paper napkin with a drawing: a tram, a bird and the number 28.','Debajo de la taza hay una servilleta de papel con un dibujo: un tranvía, un pájaro y el número 28.'),
+ W('napkin','servilleta','She wrote her number on a napkin.'),
+ T('Type the past participle of "go".','She can’t have ___ on holiday.','gone','go → went → gone'),
+ R(5)
+],
+/* ---------- EPISODE 2 ---------- */
+l2a:[
+ L('sousa','Inspector Sousa. Sit down. So… an old lady isn’t at work this morning. Maybe she’s tired. Maybe she went to the beach.','Inspector Sousa. Siéntese. Así que… una señora mayor no está en el trabajo esta mañana. A lo mejor está cansada. A lo mejor se fue a la playa.'),
+ C('Explain the situation.',[ok('The door had been left open and her cup had been broken. She didn’t go to the beach.','Sousa stops eating his pastry.',['clues',5]),no('The door was leave open and her cup was break.','Passive: had been left, had been broken.')]),
+ W('to report','denunciar, informar','I want to report a missing person.'),
+ L('sousa','Hmm. OK. Tell me exactly what you saw yesterday.','Mmm. Vale. Cuénteme exactamente lo que vio ayer.'),
+ C('Tell him.',[ok('While I was listening to fado, I saw Beatriz arguing with her nephew.','Good: past continuous for the background, past simple for the action.'),no('While I listened fado, I was seeing Beatriz.','Background: was listening. Action: saw.')]),
+ L('sousa','The nephew, Tiago. I know him. He owes money to half of Lisbon.','El sobrino, Tiago. Lo conozco. Le debe dinero a medio Lisboa.'),
+ G('Report what Sousa said.','Sousa said that Tiago','money to half of Lisbon.',['owed','owes','has owed'],'owed','Reported speech: present → past (owes → owed).'),
+ W('to owe','deber (dinero)','He owes me fifty euros.')
+],
+l2b:[
+ L('ines','I came at eight, like every day. The door was already open. I… I didn’t touch anything.','Llegué a las ocho, como todos los días. La puerta ya estaba abierta. Yo… no toqué nada.'),
+ C('Be kind to Inês.',[ok('You must be very worried. Do you want to sit down?','She sits. Her hands are shaking.',['clues',5]),no('You must being very worried.','After must: base verb (be).')]),
+ L('ines','Dona Beatriz has been like a grandmother to me. She taught me everything about coffee.','Doña Beatriz ha sido como una abuela para mí. Me lo enseñó todo sobre el café.'),
+ G('Complete.','When Inês arrived, the door','already been opened.',['had','has','was'],'had','Past perfect: something happened before another past action.'),
+ C('Ask about the drawing on the napkin.',[ok('Does a tram, a bird and the number 28 mean anything to you?','Inês goes pale. "No… nothing." She is lying.',['clues',10]),no('Do you know what means this drawing?','Indirect question: Do you know what this drawing means?')]),
+ W('pale','pálido','She went pale when she heard the news.'),
+ L('narr','When Inês turns around, you see a small tattoo on her wrist: a little bird.','Cuando Inês se da la vuelta, ves un pequeño tatuaje en su muñeca: un pajarito.'),
+ FX('twist')
+],
+l2c:[
+ L('hartley','Ms Adriana? Edward Hartley, Golden Bean Coffee, London. I hear you’ve been asking questions about Café Aurora.','¿La señora Adriana? Edward Hartley, Golden Bean Coffee, Londres. He oído que ha estado haciendo preguntas sobre el Café Aurora.'),
+ IF('f_follow',1,[L('narr','That grey suit… He’s the man Tiago met in the street after the fado night!','Ese traje gris… ¡Es el hombre con el que Tiago se vio en la calle tras la noche de fado!')]),
+ C('Answer him.',[ok('That’s right. I’m a journalist. Asking questions is my job.','He smiles politely, but his eyes don’t.'),no('That’s right. I am journalist.','Jobs need "a": I’m a journalist.')]),
+ L('hartley','My company offered Mrs Beatriz two million euros for her recipe. Yesterday she said no. Today, her nephew called me. He says he can sell it now.','Mi empresa ofreció a la señora Beatriz dos millones de euros por su receta. Ayer dijo que no. Hoy me ha llamado su sobrino. Dice que ahora puede venderla.'),
+ FX('twist'),
+ G('Report it.','Hartley told me that Beatriz','said no the day before.',['had','has','have'],'had','Reported speech: past simple → past perfect.'),
+ C('Ask Hartley.',[ok('If you were me, would you trust Tiago?','"If I were you, Ms Adriana, I wouldn’t trust anybody in this story."',['clues',5]),no('If you are me, will you trust Tiago?','Second conditional: If you were…, would you…?')]),
+ L('hartley','Let me be direct. Help me find the recipe before Tiago does, and Golden Bean will pay you very well.','Seré directo. Ayúdeme a encontrar la receta antes que Tiago y Golden Bean le pagará muy bien.'),
+ B('What do you answer?',[
+  D('No, thank you. My articles aren’t for sale.',{f_deal:0},'Mr Hartley will remember that.',[L('hartley','A pity. Good luck with your little story, Ms Adriana.','Una pena. Buena suerte con su historia, señora Adriana.')]),
+  D('Maybe. Tell me more… When did Tiago call you?',{f_deal:1},'Mr Hartley will remember that.',[L('hartley','On Saturday morning. From the café. He was very nervous.','El sábado por la mañana. Desde el café. Estaba muy nervioso.'),L('narr','Saturday morning… Beatriz was already gone. You don’t say anything. You just smile.','El sábado por la mañana… Beatriz ya no estaba. No dices nada. Solo sonríes.')],['clues',10])
+ ]),
+ W('offer','oferta, ofrecer','They made us a good offer.')
+],
+l2d:[
+ L('narr','The viewpoint. Below you, red roofs, white churches and the wide blue river.','El mirador. Debajo, tejados rojos, iglesias blancas y el ancho río azul.'),
+ L('narr','A man sells postcards. On one of them there is a drawing of a tram, a bird and the number 28. The same drawing!','Un hombre vende postales. En una de ellas hay un dibujo de un tranvía, un pájaro y el número 28. ¡El mismo dibujo!'),
+ C('Ask the seller.',[ok('Excuse me, could you tell me who drew this postcard?','"An old lady. She used to come here every Sunday."',['clues',10]),no('Excuse me, could you tell me who did draw this?','Indirect/subject questions: who drew this.')]),
+ G('Complete.','Beatriz','to come here every Sunday when she was younger.',['used','use','was used'],'used','Used to + verb: a past habit.'),
+ L('seller','She always said: "Tram 28 takes you everywhere… even to the past."','Siempre decía: «El tranvía 28 te lleva a todas partes… incluso al pasado.»'),
+ W('viewpoint','mirador','There’s a beautiful view from the viewpoint.'),
+ W('used to','solía','I used to live in Madrid.'),
+ R(5)
+],
+/* ---------- EPISODE 3 ---------- */
+l3a:[
+ L('narr','The old coffee warehouse. Sacks from Brazil, Angola and Timor. The air is warm and smells of roasted beans.','El viejo almacén de café. Sacos de Brasil, Angola y Timor. El aire es cálido y huele a grano tostado.'),
+ L('worker','Café Aurora? Yes, their beans have been stored here for a hundred years. Row 28.','¿Café Aurora? Sí, sus granos se almacenan aquí desde hace cien años. Fila 28.'),
+ FX('twist'),
+ C('Ask the worker.',[ok('Has anybody been here since Saturday?','"Yes. A young man in an expensive jacket. He was looking for something."',['clues',10]),no('Did anybody be here since Saturday?','Since + present perfect: Has anybody been…?')]),
+ L('narr','In row 28, behind the sacks, a small wooden box. Inside: an old notebook… but the last pages have been torn out.','En la fila 28, detrás de los sacos, una cajita de madera. Dentro: un cuaderno viejo… pero las últimas páginas han sido arrancadas.'),
+ FX('tear'),
+ G('Complete.','The last pages','torn out.',['have been','has been','have'],'have been','Present perfect passive: have been + past participle.'),
+ W('warehouse','almacén','The boxes are kept in a warehouse.'),
+ W('roasted','tostado','I love the smell of roasted coffee.')
+],
+l3b:[
+ L('rui','Beatriz and I used to sing together when we were young. She had the most beautiful voice in Alfama.','Beatriz y yo solíamos cantar juntos cuando éramos jóvenes. Tenía la voz más bonita de Alfama.'),
+ C('Ask Rui.',[ok('Why did she stop singing?','"Her daughter left for Brazil. Beatriz never sang again."'),no('Why she stopped to sing?','Question: Why did she stop…? And stop + -ing for the activity.')]),
+ G('Complete.','She stopped','after her daughter left.',['singing','to sing','sing'],'singing','Stop + -ing = she didn’t do it any more.'),
+ L('rui','Her daughter had a baby girl in Brazil. Beatriz never met her. She has been looking for that granddaughter for twenty years.','Su hija tuvo una niña en Brasil. Beatriz nunca la conoció. Lleva veinte años buscando a esa nieta.'),
+ C('What does Rui mean?',[ok('Beatriz has a granddaughter that she has never met.','Exactly.',['clues',10]),no('Beatriz has a granddaughter who never met.','Careful: Beatriz has never met her.')]),
+ W('granddaughter','nieta','Her granddaughter lives in Brazil.')
+],
+l3c:[
+ L('narr','Tram 28. Wooden seats, the bell ringing, the tram shaking up the narrow streets.','Tranvía 28. Asientos de madera, la campana sonando, el tranvía temblando por las calles estrechas.'),
+ L('narr','A man in a black cap gets on after you. He gets off when you get off. He is following you.','Un hombre con gorra negra sube después de ti. Se baja cuando tú te bajas. Te está siguiendo.'),
+ FX('heels'),
+ C('What do you do?',[ok('I’ll get off at the next stop and walk into a shop.','Smart! You lose him in a crowded shop.',['danger',-5]),ok('I’ll turn around and ask him what he wants.','Brave… He runs away, but now they know you’re not afraid.',['danger',10]),no('I’ll get out from the tram in next stop.','Get off (a tram, bus, train) at the next stop.')]),
+ B('The man in the black cap is still behind you. What now?',[
+  D('Turn around and ask him: "Why are you following me?"',{f_costa:1},'This will matter later.',[L('narr','The man shows you a police badge. "Agent Costa. Inspector Sousa asked me to keep an eye on you. Lisbon isn’t safe for you right now."','El hombre te enseña una placa. "Agente Costa. El inspector Sousa me pidió que la vigilara. Lisboa no es segura para usted ahora mismo."')],['danger',-10]),
+  D('Ignore him. Walk fast and go back to the guesthouse.',{f_costa:0},'This will matter later.',[L('narr','You lock your door twice. You never find out who he was.','Cierras la puerta con dos vueltas. Nunca descubres quién era.')],['danger',5])
+ ]),
+ G('Complete.','If he hadn’t been wearing that cap, I','have noticed him.',['wouldn’t','won’t','didn’t'],'wouldn’t','Third conditional: If + past perfect, would(n’t) have + participle.'),
+ W('to get off','bajarse (de un transporte)','We get off at the next stop.'),
+ W('crowded','abarrotado','The tram was very crowded.')
+],
+l3d:[
+ L('tiago','Thank you all for coming. As you know, my aunt has… gone away. So I’m in charge of the café now.','Gracias a todos por venir. Como sabéis, mi tía se ha… ido. Así que ahora estoy al cargo del café.'),
+ L('tiago','I’ve decided to sell the recipe to Golden Bean. The papers were signed by my aunt last week.','He decidido vender la receta a Golden Bean. Mi tía firmó los papeles la semana pasada.'),
+ FX('twist'),
+ C('Ask him.',[ok('Could I see the papers, please?','He hesitates… then shows them to you for a few seconds.',['clues',10]),no('Can I to see the papers?','No "to" after can/could.')]),
+ L('narr','You take a quick photo. Beatriz’s signature looks… different. Too careful. Too slow.','Haces una foto rápida. La firma de Beatriz parece… distinta. Demasiado cuidadosa. Demasiado lenta.'),
+ G('Make a deduction.','Beatriz','have signed this. It isn’t her handwriting!',['can’t','must','should'],'can’t','Can’t have + participle: impossible in the past.'),
+ L('ines','You’re lying, Tiago! She would never sell!','¡Mientes, Tiago! ¡Ella nunca vendería!'),
+ W('signature','firma','I need your signature here.'),
+ R(5)
+],
+/* ---------- EPISODE 4 ---------- */
+l4a:[
+ L('narr','Your room. You compare your photo of the contract with Beatriz’s handwriting on the napkin.','Tu habitación. Comparas tu foto del contrato con la letra de Beatriz en la servilleta.'),
+ C('What do you notice?',[ok('The letters on the contract are much rounder than hers.','Yes: comparatives with "much".',['clues',10]),no('The letters are more round that hers.','Round → rounder than.')]),
+ L('narr','And on the contract, the date is Saturday… the day after Beatriz disappeared.','Y en el contrato, la fecha es el sábado… el día después de que desapareciera Beatriz.'),
+ FX('twist'),
+ G('Complete.','The contract was signed after Beatriz','disappeared.',['had','has','was'],'had','Past perfect: the earlier action.'),
+ {type:'msg',from:'unknown',text:'Stop asking questions or you will be sorry.',es:'Deja de hacer preguntas o lo lamentarás.',reply:[{t:'Who is this?',ok:1},{t:'Who are this?'}]},
+ C('How do you feel now?',[ok('I’m frightened, but I’m not going to give up.','Brave!',['danger',10]),no('I’m frightening, but I don’t give up.','Feeling: frightened. Future decision: I’m not going to…')]),
+ W('to give up','rendirse, dejar de intentar','Don’t give up! You can do it.')
+],
+l4b:[
+ L('narr','The warehouse at night. Dark, silent… and the door is unlocked.','El almacén de noche. Oscuro, silencioso… y la puerta no tiene la llave echada.'),
+ {type:'weather',k:'rain'},
+ L('narr','In row 28 you find something new: a coffee bag with a hotel label. "Pastelaria Belém – Room 3".','En la fila 28 encuentras algo nuevo: una bolsa de café con una etiqueta de hotel. «Pastelaria Belém – Habitación 3».'),
+ FX('step'),
+ L('narr','BANG! The big door closes behind you. You hear a key turning.','¡PAM! La gran puerta se cierra detrás de ti. Oyes una llave girando.'),
+ FX('crash'),
+ C('Call for help!',[ok('Help! I’ve been locked in! Can anybody hear me?','Someone is coming…',['danger',10]),no('Help! I have locked in!','Passive: I’ve been locked in.')]),
+ L('ines','Adriana?! Hold on! I’ve got a key!','¿¡Adriana?! ¡Aguanta! ¡Tengo una llave!'),
+ IF('f_costa',1,[L('narr','Behind Inês you see a black cap. Agent Costa! He followed you again, and now he is calling Inspector Sousa.','Detrás de Inês ves una gorra negra. ¡El agente Costa! Te ha vuelto a seguir y ahora está llamando al inspector Sousa.')]),
+ G('Complete.','If Inês hadn’t come, I','have stayed there all night.',['would','will','did'],'would','Third conditional.'),
+ W('to lock','cerrar con llave','Don’t forget to lock the door.')
+],
+l4c:[
+ L('sousa','You went to a warehouse, at night, alone? Are you crazy?','¿Fue a un almacén, de noche, sola? ¿Está loca?'),
+ C('Answer him.',[ok('Maybe I shouldn’t have gone alone, but I found an important clue.','He sighs and opens his notebook.',['clues',5]),no('Maybe I shouldn’t went alone.','Should(n’t) have + past participle: shouldn’t have gone.')]),
+ L('sousa','And the contract… You’re right. Our expert says the signature is false. Tiago is in big trouble.','Y el contrato… Tiene razón. Nuestro experto dice que la firma es falsa. Tiago tiene un buen problema.'),
+ G('Complete.','The signature is believed','be false.',['to','that','for'],'to','Passive reporting: is believed to be.'),
+ L('sousa','But we still don’t know where Beatriz is. If we don’t find her soon…','Pero todavía no sabemos dónde está Beatriz. Si no la encontramos pronto…'),
+ W('expert','experto','An expert checked the painting.')
+],
+l4d:[
+ L('ines','Adriana… I haven’t been honest. The bird on my wrist… My grandmother has the same tattoo. Beatriz is my grandmother.','Adriana… No he sido sincera. El pájaro de mi muñeca… Mi abuela tiene el mismo tatuaje. Beatriz es mi abuela.'),
+ FX('twist'),
+ C('React!',[ok('So you’re the granddaughter she’s been looking for!','Inês cries and laughs at the same time.',['clues',15]),no('So you are the granddaughter that she looks for since twenty years!','Duration until now: she’s been looking for…')]),
+ L('ines','I came from Brazil two years ago. I got a job here to get to know her. I was going to tell her this week… and then she disappeared.','Vine de Brasil hace dos años. Conseguí trabajo aquí para conocerla. Iba a decírselo esta semana… y entonces desapareció.'),
+ G('Complete.','Inês','going to tell her, but she disappeared.',['was','is','had'],'was','Was going to = a plan in the past that didn’t happen.'),
+ C('Show her the label from the warehouse.',[ok('Does "Pastelaria Belém – Room 3" mean anything to you?','"Room 3… She used to rent that room when she was young!"',['clues',10]),no('What means "Room 3" for you?','Ask: Does … mean anything to you?')]),
+ W('to be honest','ser sincero','To be honest, I don’t like it.'),
+ R(5),
+ B('Inês asks: "What do we do now?"',[
+  D('Let’s call Inspector Sousa first.',{f_police:1},'Inspector Sousa will remember that.',[L('ines','You’re right. It’s safer. But please… let me talk to her first.','Tienes razón. Es más seguro. Pero por favor… déjame hablar con ella primero.')],['danger',-10]),
+  D('Let’s go to Belém now. Just the two of us.',{f_police:0},'This will matter later.',[L('ines','Yes! Now! I can’t wait one more minute.','¡Sí! ¡Ya! No puedo esperar ni un minuto más.')],['danger',10])
+ ])
+],
+/* ---------- EPISODE 5 ---------- */
+l5a:[
+ L('narr','Belém. The old pastry shop smells of cinnamon and warm custard tarts. Above the shop, a small door: Room 3.','Belém. La vieja pastelería huele a canela y a pasteles de nata calentitos. Encima de la tienda, una puertecita: Habitación 3.'),
+ IF('f_police',1,[L('narr','Outside, a police car waits quietly at the corner. Inspector Sousa gives you a small nod.','Fuera, un coche de policía espera en silencio en la esquina. El inspector Sousa te saluda con la cabeza.')],[L('narr','Nobody knows you are here. Your heart is beating very fast.','Nadie sabe que estáis aquí. El corazón te late muy rápido.')]),
+ FX('knock'),
+ L('beatriz','Who is it?','¿Quién es?'),
+ C('Answer her.',[ok('Dona Beatriz, it’s Adriana. And I’ve brought someone very special.','The door opens slowly.',['clues',10]),no('Dona Beatriz, it’s Adriana. I bring someone very special.','Present perfect for a result now: I’ve brought.')]),
+ L('beatriz','Inês? Querida… Why is my barista crying?','¿Inês? Querida… ¿Por qué llora mi camarera?'),
+ L('ines','Avó… I’m Clara’s daughter. I’m your granddaughter.','Abuela… Soy la hija de Clara. Soy tu nieta.'),
+ FX('heart'),
+ G('Complete.','Beatriz wishes she','met Inês years ago.',['had','has','would'],'had','Wish + past perfect for regrets about the past.'),
+ W('custard tart','pastel de nata','We had coffee and a custard tart.')
+],
+l5b:[
+ L('beatriz','I left on Friday night. Tiago came with two men. He said, "Sign or you’ll lose everything." So I ran. I hid the real recipe first.','Me fui el viernes por la noche. Tiago vino con dos hombres. Dijo: «Firma o lo perderás todo.» Así que huí. Antes escondí la receta de verdad.'),
+ C('Report what Tiago said.',[ok('Tiago told you that you would lose everything if you didn’t sign.','Perfect reported speech!',['clues',10]),no('Tiago told you that you will lose everything if you don’t sign.','Reported speech moves back: will → would, don’t → didn’t.')]),
+ L('beatriz','Without proof, the police can’t do much. We need Tiago to say it himself.','Sin pruebas, la policía no puede hacer mucho. Necesitamos que Tiago lo diga él mismo.'),
+ G('Complete the plan.','We need to make Tiago','the truth.',['tell','to tell','telling'],'tell','Make someone do something (no "to").'),
+ C('Suggest a plan.',[ok('What if I write an article saying that the real recipe has been found?','Beatriz laughs. "Clever girl!"',['clues',5]),no('What if I will write an article?','What if + past/present: What if I write…?')]),
+ W('proof','prueba','Do you have any proof?')
+],
+l5c:[
+ L('narr','Your room. Your laptop. You write the fake article for the café’s website.','Tu habitación. Tu portátil. Escribes el artículo falso para la web del café.'),
+ {type:'order',prompt:'Write the headline in order.',words:['Secret','recipe','found','in','old','café'],fb:'A great headline! Headlines often use the passive without "be".'},
+ G('Complete the article.','The recipe is said','be hidden in the café.',['to','that','for'],'to','Passive reporting: is said to be.'),
+ C('Finish the article.',[ok('It will be revealed at the café on Friday at five o’clock.','Perfect future passive.'),no('It will reveal at the café on Friday.','The recipe doesn’t reveal: it will be revealed.')]),
+ B('Which story do you use as bait for Tiago?',[
+  D('The secret recipe is hidden in the café.',{f_bait:1},'This will matter later.',[L('narr','Tiago needs the recipe to get his money. He will come.','Tiago necesita la receta para cobrar. Vendrá.')]),
+  D('Dona Beatriz is coming back to the café on Friday.',{f_bait:0},'This will matter later.',[L('narr','Tiago is afraid of what his aunt can say. He will come.','Tiago teme lo que su tía pueda contar. Vendrá.')])
+ ]),
+ W('headline','titular','Did you see the headline today?')
+],
+l5d:[
+ L('narr','Tram 28 one more time. You post the article. In ten minutes, your phone rings.','El tranvía 28 una vez más. Publicas el artículo. En diez minutos te suena el móvil.'),
+ FX('phone'),
+ L('tiago','Very clever, journalist. I’ll be at the café on Friday. Alone. We need to talk.','Muy lista, periodista. Estaré en el café el viernes. Solo. Tenemos que hablar.'),
+ C('Answer Tiago.',[ok('Fine. I’ll be there. I’d like to hear your side of the story.','"My side? OK…"',['danger',10]),no('Fine. I’ll be there. I like hearing your side.','Polite wish: I’d like to hear…')]),
+ G('Complete.','By Friday, Sousa','set up a hidden microphone.',['will have','will','has'],'will have','Future perfect: will have + participle (finished before a future time).'),
+ W('to set up','montar, preparar','They set up a camera in the café.'),
+ R(5)
+],
+/* ---------- EPISODE 6 ---------- */
+l6a:[
+ L('narr','Friday, five o’clock. The café is empty. A hidden microphone is under the sugar bowl.','Viernes, las cinco. El café está vacío. Hay un micrófono escondido debajo del azucarero.'),
+ IF('f_police',1,[L('narr','Inspector Sousa is hiding in the kitchen. You can hear him breathing.','El inspector Sousa está escondido en la cocina. Le oyes respirar.')],[L('narr','Inspector Sousa is still ten minutes away. You are alone.','El inspector Sousa todavía está a diez minutos. Estás sola.')]),
+ L('tiago','Where is it? Where’s the recipe? I need that money!','¿Dónde está? ¿Dónde está la receta? ¡Necesito ese dinero!'),
+ IF('f_bait',1,[],[L('tiago','And where is my aunt? Your article said she was coming back today!','¿Y dónde está mi tía? ¡Tu artículo decía que volvía hoy!')]),
+ IF('f_deal',1,[L('tiago','Hartley told me you’re working for him now. Is that true?','Hartley me dijo que ahora trabajas para él. ¿Es verdad?'),L('narr','Perfect. He believes it. You let him talk.','Perfecto. Se lo cree. Le dejas hablar.')]),
+ C('Make him talk.',[ok('Why did you make your aunt sign the contract?','"She didn’t sign it! I signed it! She ran away!"',['clues',15]),no('Why you made your aunt to sign?','Question: Why did you make…? And make + base verb.')]),
+ FX('twist'),
+ L('tiago','I wish I had never started this… I owed money to bad people. I panicked.','Ojalá no hubiera empezado nunca esto… Debía dinero a gente mala. Me entró el pánico.'),
+ G('Complete.','Tiago wishes he','never signed the contract.',['had','has','would'],'had','Wish + past perfect = regret.'),
+ L('sousa','That’s enough, Tiago. You’re under arrest.','Ya basta, Tiago. Queda detenido.'),
+ W('to panic','entrar el pánico','Don’t panic! Everything is fine.')
+],
+l6b:[
+ L('sousa','The recording is perfect. And the two men who went with Tiago have been arrested too.','La grabación es perfecta. Y los dos hombres que fueron con Tiago también han sido detenidos.'),
+ C('Ask Sousa.',[ok('What will happen to the café now?','"It’s Beatriz’s café. It always was."'),no('What will be happen to the café?','Active: What will happen?')]),
+ L('sousa','Ms Adriana… if you hadn’t asked so many questions, we would never have solved this case. Thank you.','Señora Adriana… si no hubiera hecho tantas preguntas, nunca habríamos resuelto este caso. Gracias.'),
+ G('Complete.','If you hadn’t asked so many questions, we','have solved it.',['wouldn’t','won’t','didn’t'],'wouldn’t','Third conditional.'),
+ W('recording','grabación','Listen to the recording again.'),
+ T('Type the past participle of "solve".','We have ___ the case!','solved','Regular verb: solve → solved')
+],
+l6c:[
+ L('narr','The fado house is full. Beatriz is wearing a black shawl. Rui is smiling like a young man.','La casa de fado está llena. Beatriz lleva un chal negro. Rui sonríe como un jovencito.'),
+ L('rui','Tonight, for the first time in twenty-five years… Beatriz is going to sing.','Esta noche, por primera vez en veinticinco años… Beatriz va a cantar.'),
+ FX('musicbox'),
+ L('beatriz','This song is for my granddaughter. And for the journalist who found us.','Esta canción es para mi nieta. Y para la periodista que nos encontró.'),
+ C('Say something to Beatriz after the song.',[ok('That was the most moving song I’ve ever heard.','She hugs you.',['clues',5]),no('That was the more moving song I ever heard.','Superlative + present perfect: the most… I’ve ever heard.')]),
+ W('shawl','chal','She wore a black shawl.')
+],
+l6d:[
+ L('narr','Sunset at the viewpoint. Gold light on the river. Beatriz, Inês and you are drinking coffee from a flask.','Atardecer en el mirador. Luz dorada sobre el río. Beatriz, Inês y tú bebéis café de un termo.'),
+ L('beatriz','Adriana, I have an offer. Inês is going to run the café with me. But we need someone who can tell our story to the world.','Adriana, tengo una oferta. Inês va a llevar el café conmigo. Pero necesitamos a alguien que pueda contar nuestra historia al mundo.'),
+ L('narr','Before you decide, remember your story:','Antes de decidir, recuerda tu historia:'),
+ IF('f_follow',1,[L('narr','You followed Tiago on the fado night.','Seguiste a Tiago la noche del fado.')],[L('narr','You stayed with Beatriz on the fado night.','Te quedaste con Beatriz la noche del fado.')]),
+ IF('f_deal',1,[L('narr','You played Mr Hartley’s game to get information.','Seguiste el juego del señor Hartley para sacarle información.')],[L('narr','You said no to Mr Hartley’s money.','Rechazaste el dinero del señor Hartley.')]),
+ IF('f_costa',1,[L('narr','You found out who was following you.','Descubriste quién te seguía.')],[L('narr','You never found out who was following you.','Nunca descubriste quién te seguía.')]),
+ IF('f_police',1,[L('narr','You called the police before going to Belém.','Llamaste a la policía antes de ir a Belém.')],[L('narr','You went to Belém alone with Inês.','Fuiste a Belém sola con Inês.')]),
+ B('Your last choice: what do you decide?',[
+  D('I’ll write the article. And then a whole book about Café Aurora.',{f_end:1},null,[
+   L('ines','A book! You’ll have to come back every summer to write it!','¡Un libro! ¡Tendrás que volver cada verano para escribirlo!'),
+   IF('f_deal',1,[L('narr','Chapter one will be about a man in a grey suit who thought everybody had a price.','El primer capítulo tratará de un hombre de traje gris que creía que todo el mundo tenía un precio.')],[L('narr','Chapter one will start with a broken cup and a napkin with a little bird.','El primer capítulo empezará con una taza rota y una servilleta con un pajarito.')]),
+   L('narr','ENDING 1 of 3: THE WRITER. Play again and choose differently to see the other endings!','FINAL 1 de 3: LA ESCRITORA. ¡Vuelve a jugar y elige distinto para ver los otros finales!')],['clues',10]),
+  D('I’ll help you open a second Café Aurora… in Seville!',{f_end:2},null,[
+   L('beatriz','In Seville! Why not? The secret blend travels well.','¡En Sevilla! ¿Por qué no? La mezcla secreta viaja bien.'),
+   IF('f_follow',1,[],[L('beatriz','You stayed with an old woman when she was sad. That’s why I trust you with my recipe.','Te quedaste con una anciana cuando estaba triste. Por eso te confío mi receta.')]),
+   L('narr','ENDING 2 of 3: THE NEW CAFÉ. Play again and choose differently to see the other endings!','FINAL 2 de 3: EL NUEVO CAFÉ. ¡Vuelve a jugar y elige distinto para ver los otros finales!')],['clues',20]),
+  D('Thank you, but I’m a travel writer. My next trip is already booked!',{f_end:3},null,[
+   L('beatriz','Then promise me one thing: in every city you visit, find its oldest café.','Entonces prométeme una cosa: en cada ciudad que visites, busca su café más antiguo.'),
+   IF('f_costa',1,[L('narr','At the airport, a man in a black cap waves goodbye. Agent Costa! "Inspector Sousa says: come back soon. We need people who ask questions."','En el aeropuerto, un hombre con gorra negra te dice adiós. ¡El agente Costa! "El inspector Sousa dice: vuelva pronto. Necesitamos gente que haga preguntas."')],[L('narr','You keep the napkin with the tram and the bird forever.','Guardas para siempre la servilleta con el tranvía y el pájaro.')]),
+   L('narr','ENDING 3 of 3: THE NEXT TRIP. Play again and choose differently to see the other endings!','FINAL 3 de 3: EL PRÓXIMO VIAJE. ¡Vuelve a jugar y elige distinto para ver los otros finales!')])
+ ]),
+ W('flask','termo','I take coffee in a flask on trips.'),
+ R(6)
+],
+/* ---------- free visits ---------- */
+free_belem:[
+ L('narr','The famous pastry shop of Belém. A long queue of tourists.','La famosa pastelería de Belém. Una cola larga de turistas.'),
+ C('Order.',[ok('Could I have two custard tarts and a coffee, please?','"Cinnamon on top?"'),no('Could I having two custard tarts?','After could: base verb.')]),
+ W('queue','cola, fila','There was a long queue outside.')
+],
+free_viewpoint:[
+ L('narr','The viewpoint. A musician plays the guitar. The river shines.','El mirador. Un músico toca la guitarra. El río brilla.'),
+ G('Compare.','This is','view in Lisbon!',['the best','the better','the most good'],'the best','Superlative of good: the best.'),
+ W('roof','tejado','The roofs are red and orange.')
+]
+};
+
+const PEOPLE={
+ me:{n:'Adriana',c:'#2f5d8a',i:'A',fg:'#fff'}, beatriz:{n:'Dona Beatriz',c:'#2a2a33',i:'B',fg:'#fff'}, ines:{n:'Inês',c:'#c9733f',i:'I',fg:'#fff'},
+ tiago:{n:'Tiago',c:'#6b4a2c',i:'T',fg:'#fff'}, sousa:{n:'Inspector Sousa',c:'#7a8796',i:'S',fg:'#fff'}, hartley:{n:'Mr Hartley',c:'#9fd6cf',i:'H'},
+ rui:{n:'Rui, fado singer',c:'#c9a6cf',i:'R'}, recep:{n:'Guesthouse owner',c:'#ffe6d3',i:'G'}, seller:{n:'Postcard seller',c:'#fff3c2',i:'P'}, worker:{n:'Warehouse worker',c:'#ffe1ec',i:'W'},
+ editor:{n:'Your editor',c:'#fff3c2',i:'E'}, unknown:{n:'Unknown number',c:'#cbb0c4',i:'?'}, phone:{n:'Phone call',c:'#fff3c2',i:'?'}, narr:{n:'',c:'#fffaf0',i:'·'}
+};
+const KEYBG={};
+const BG={};
+const DAYBG={};
+const AMB={hotel:'night',cafe:'cafe',fado:'hongdae',viewpoint:'park',warehouse:'office',tram:'street',police:'office',belem:'cafe'};
+const VOX={me:[1.15,.95],beatriz:[1.2,.85],ines:[1.35,1.05],tiago:[.85,1.05],sousa:[.75,.9],hartley:[.9,.95],rui:[.7,.85],recep:[1.2,1],seller:[1,1],worker:[.9,1],editor:[1.2,1.1],unknown:[.6,.8],phone:[1,1],narr:[1,.92]};
+const PLACES=[
+ {id:'hotel',name:'Casa Azul guesthouse',x:72,y:46,blurb:'A blue-tiled guesthouse in Alfama, with a view of the river.'},
+ {id:'cafe',name:'Café Aurora',x:55,y:48,who:'beatriz',blurb:'The oldest café in Lisbon: mirrors, blue tiles and a secret blend.'},
+ {id:'fado',name:'Fado house',x:43,y:28,blurb:'Candles, guitars and the saddest, most beautiful songs in the world.'},
+ {id:'police',name:'Police station',x:57,y:10,unlock:2,blurb:'Inspector Sousa’s office. He loves pastries.'},
+ {id:'viewpoint',name:'Viewpoint',x:70,y:23,unlock:2,free:1,blurb:'Red roofs, white churches and the river below.'},
+ {id:'warehouse',name:'Coffee warehouse',x:86,y:36,unlock:3,blurb:'Old sacks of coffee from all over the world, by the river.'},
+ {id:'tram',name:'Tram 28',x:28,y:42,unlock:3,blurb:'The famous yellow tram that climbs the hills.'},
+ {id:'belem',name:'Belém pastry shop',x:10,y:54,unlock:5,free:1,blurb:'Warm custard tarts with cinnamon. And a small room upstairs.'}
+];
+
+window.NOCHARS=true;window.ME_NAME='Adriana';
+(function(){const g=b=>`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g stroke="#4a3434" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`;
+window.ICONS={
+ me:g('<rect x="14" y="10" width="30" height="42" rx="3" fill="#fffaf0"/><path d="M14,10 v42" stroke-width="5"/><path d="M21,20 h16 M21,27 h16 M21,34 h10" stroke-width="2.5"/><path d="M40,46 L54,16 l5,3 L45,49 l-6,4 Z" fill="#f5cf55"/>'),
+ beatriz:g('<path d="M14,26 h32 v10 q0,16 -16,16 q-16,0 -16,-16 Z" fill="#fffaf0"/><path d="M46,30 q10,0 8,8 q-2,6 -9,5" fill="none"/><path d="M10,54 h40" /><path d="M24,10 q-4,5 0,10 M32,8 q-4,6 0,12" fill="none" stroke-width="2.5"/><path d="M14,32 h32" stroke="#4f86c6" stroke-width="4"/>'),
+ ines:g('<path d="M20,18 h22 l4,34 h-30 Z" fill="#c9ced6"/><path d="M20,18 l-6,-4" /><path d="M44,24 q12,4 4,18" fill="none"/><path d="M18,32 h28" stroke-width="2"/><circle cx="31" cy="42" r="4" fill="#8b5a3c"/>'),
+ tiago:g('<path d="M6,28 h22 q0,14 -11,14 q-11,0 -11,-14 Z M36,28 h22 q0,14 -11,14 q-11,0 -11,-14 Z" fill="#2f2b33"/><path d="M28,30 q4,-4 8,0" fill="none"/><path d="M10,32 l6,-2" stroke="#fff" stroke-width="2"/>'),
+ sousa:g('<path d="M10,34 q22,-28 44,0 Z" fill="#2c3a5e"/><path d="M8,34 h48 q0,8 -6,8 h-36 q-6,0 -6,-8 Z" fill="#1f2a44"/><path d="M28,22 l4,-4 l4,4 l-4,4 Z" fill="#f5cf55"/>'),
+ hartley:g('<path d="M18,40 q0,-26 14,-26 q14,0 14,26 Z" fill="#3b3b45"/><path d="M8,42 q24,-8 48,0 q-24,8 -48,0 Z" fill="#3b3b45"/><path d="M18,36 h28" stroke="#b3403f" stroke-width="4"/>'),
+ rui:g('<circle cx="26" cy="42" r="14" fill="#d9a05b"/><circle cx="26" cy="42" r="4" fill="#4a3434"/><path d="M34,32 L52,10" stroke-width="6"/><path d="M50,8 l6,4 l-3,4 l-6,-4 Z" fill="#8b5a3c"/>'),
+ recep:g('<circle cx="20" cy="32" r="10" fill="#f5cf55"/><circle cx="20" cy="32" r="3.5" fill="#fffaf0"/><path d="M30,32 h26 M46,32 v8 M52,32 v6" stroke-width="4"/>'),
+ seller:g('<rect x="8" y="16" width="48" height="32" rx="3" fill="#fffaf0"/><rect x="40" y="21" width="10" height="12" fill="#e2574c" stroke-width="2"/><path d="M14,26 h18 M14,33 h18 M14,40 h12" stroke-width="2.5"/>'),
+ worker:g('<path d="M16,16 q16,-6 32,0 l4,34 q-20,6 -40,0 Z" fill="#c9a074"/><path d="M16,16 q16,6 32,0" fill="none"/><path d="M24,30 h16 M24,36 h16" stroke-width="2.5"/>'),
+ editor:g('<rect x="10" y="12" width="44" height="40" rx="3" fill="#fffaf0"/><path d="M16,20 h32" stroke-width="5"/><rect x="16" y="28" width="14" height="12" fill="#c9ced6" stroke-width="2"/><path d="M34,30 h14 M34,36 h14 M16,45 h32" stroke-width="2.5"/>'),
+ unknown:g('<rect x="18" y="8" width="28" height="48" rx="6" fill="#2f2b33"/><text x="32" y="40" text-anchor="middle" font-size="22" font-family="Fraunces,serif" fill="#fffaf0" stroke="none">?</text>'),
+ phone:g('<rect x="18" y="8" width="28" height="48" rx="6" fill="#fffaf0"/><path d="M28,50 h8"/><path d="M26,20 h12 M26,27 h12 M26,34 h8" stroke-width="2.5"/>'),
+ narr:g('<rect x="10" y="10" width="44" height="44" rx="4" fill="#fffaf0"/><path d="M32,14 L50,32 L32,50 L14,32 Z" fill="#4f86c6"/><circle cx="32" cy="32" r="6" fill="#fffaf0"/>')
+};})();
+window.LIFE={gulls:[[90,62,-2400,32],[60,70,-1800,26]],boats:[[30,80,900,80,'#e2574c'],[70,74,-700,90,'#4f86c6']],glints:[[40,82],[55,78],[70,84],[82,76],[25,86]],clouds:[]};
+
+const $=s=>document.querySelector(s);
+const A=p=>(window.SEOUL_ASSETS&&window.SEOUL_ASSETS[p])||p;
+const EMBED=/[?&]embed\b/.test(location.search);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------------- weather & time ---------------- */
+const SKY={clear:{day:'Sunny',night:'Clear',w:['sunny','soleado','It’s sunny today.']},cloudy:{day:'Cloudy',night:'Cloudy',w:['cloudy','nublado','It’s cloudy and grey.']},rain:{day:'Rainy',night:'Rainy',w:['rain','lluvia','It’s starting to rain.']},snow:{day:'Snowy',night:'Snowy',w:['snow','nieve','Look, it’s snowing!']}};
+const MONTH_T=CFG.monthT;
+function seoulNow(){const f=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'numeric',month:'numeric',hour12:false,timeZone:CFG.tz}).formatToParts(new Date());const g=k=>+f.find(x=>x.type===k).value;return{h:g('hour')%24+g('minute')/60,m:g('month')-1}}
+function phase(){const h=seoulNow().h;return h>=19||h<6?'night':(h<7.5||h>=17)?'dusk':'day'}
+function pickSky(){const m=seoulNow().m;const w=CFG.sky(m);let r=Math.random()*100;for(const k in w){r-=w[k];if(r<0)return k}return 'clear'}
+const WX={sky:'clear',t:4};
+function setSky(k,announce){WX.sky=k;const n=seoulNow(),ph=phase();let t=MONTH_T[n.m]+(ph==='day'?3:ph==='night'?-3:0);if(k==='snow')t=Math.min(t,-1);if(k==='rain')t=Math.max(t,2);WX.t=Math.round(t);
+ if(announce){toast({clear:ph==='day'?'The sun is out in '+CFG.city+'!':'The sky is clear tonight.',cloudy:'Clouds are coming…',rain:'It’s starting to rain!',snow:'It’s snowing in '+CFG.city+'!'}[k]);if(k==='rain'&&Math.random()<.4)sfx('thunder');const w=SKY[k].w;if(S&&!S.words.some(x=>x.en===w[0])){S.words.push({en:w[0],es:w[1],ko:w[2]});save();setTimeout(()=>{toast('New word: '+w[0]);sfx('word')},2300)}}
+ if(AU.ctx&&ambKind)ambient(ambKind);
+ if(S)hud()}
+function fill(t){const W={clear:['',''],cloudy:[' and it’s cloudy',', está nublado'],rain:[' and it’s raining',', está lloviendo'],snow:[' and it’s snowing',', está nevando']}[WX.sky];return t.replace('{T}',WX.t).replace('{WE}',W[1]).replace('{W}',W[0])}
+
+/* ---------------- sound: music, ambience, effects, voices ---------------- */
+const AU={ctx:null,mode:0};
+function initAudio(){if(AU.ctx){try{AU.ctx.resume()}catch(e){}return}try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const c=new Ctx();AU.ctx=c;
+ AU.master=c.createGain();AU.master.connect(c.destination);AU.music=c.createGain();AU.sfx=c.createGain();AU.amb=c.createGain();
+ AU.rev=c.createConvolver();AU.rev.buffer=impulse(c,2.6);const rg=c.createGain();rg.gain.value=.3;AU.rev.connect(rg);rg.connect(AU.master);
+ AU.music.connect(AU.master);AU.music.connect(AU.rev);AU.sfx.connect(AU.master);AU.sfx.connect(AU.rev);AU.amb.connect(AU.master);
+ AU.noise=noiseBuf(c);applyMode();startMusic();ambient('map')}catch(e){AU.ctx=null}}
+function impulse(c,d){const n=c.sampleRate*d,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
+function noiseBuf(c){const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;x[i]=w*.5+last*3}return b}
+function applyMode(){$('#sndBtn').textContent=['Sound on','Music off','Sound off'][AU.mode];if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.master.gain.setTargetAtTime(AU.mode===2?0:1,t,.1);AU.music.gain.setTargetAtTime(AU.mode===0?.12:0,t,.4);AU.sfx.gain.value=.55;AU.amb.gain.value=1}
+function tone(f,t0,dur,type,vol,dest,att){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol||.2,t0+(att||.006));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(dest||AU.sfx);o.start(t0);o.stop(t0+dur+.05);return o}
+function nburst(t0,dur,ft,freq,vol,dest,q){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;const f=c.createBiquadFilter();f.type=ft;f.frequency.value=freq;f.Q.value=q||1;const g=c.createGain();g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(f);f.connect(g);g.connect(dest||AU.sfx);s.start(t0,Math.random());s.stop(t0+dur+.05);return f}
+const mtf=m=>440*Math.pow(2,(m-69)/12);
+function sfx(k){if(!AU.ctx||AU.mode===2)return;const t=AU.ctx.currentTime+.02;
+ if(k==='ok'){tone(1047,t,.5,'sine',.22);tone(1319,t+.09,.6,'sine',.2)}
+ else if(k==='bad'){tone(196,t,.25,'triangle',.22);tone(165,t+.12,.35,'triangle',.18)}
+ else if(k==='word'){[1568,2093,2637].forEach((f,i)=>tone(f,t+i*.07,.35,'sine',.12))}
+ else if(k==='heart'){tone(659,t,.9,'sine',.18);tone(784,t+.16,1,'sine',.18);tone(1047,t+.32,1.4,'sine',.14);setMood('romance')}
+ else if(k==='twist'){[48,51,54,57].forEach(m=>tone(mtf(m),t,3,'sawtooth',.035,AU.sfx,.7));tone(55,t,2.6,'sine',.4,AU.sfx,.02);nburst(t,1.4,'lowpass',180,.7);setMood('drama')}
+ else if(k==='phone'){[0,.45].forEach(d=>{for(let i=0;i<6;i++)tone(140,t+d+i*.04,.04,'square',.05)});tone(1760,t+1,.3,'sine',.14);tone(2349,t+1.12,.4,'sine',.12)}
+ else if(k==='crash'){nburst(t,.7,'highpass',1400,.7);[2400,3100,3900,2800,3500].forEach((f,i)=>tone(f,t+.04+i*.05,.35,'sine',.1))}
+ else if(k==='heels'){for(let i=0;i<6;i++)nburst(t+i*.3,.05,'highpass',2600,.8,AU.sfx,2)}
+ else if(k==='tear'){const f=nburst(t,1,'bandpass',700,.8,AU.sfx,2);f.frequency.linearRampToValueAtTime(3200,t+1)}
+ else if(k==='door'){const o=tone(120,t,1,'sawtooth',.04);o.frequency.linearRampToValueAtTime(70,t+1);[523,659,784,1047].forEach((f,i)=>tone(f,t+.8+i*.12,1.4,'sine',.1))}
+ else if(k==='musicbox'){[76,79,84,83,79,76,74,76,79,72].forEach((m,i)=>tone(mtf(m+12),t+i*.3,.9,'sine',.09))}
+ else if(k==='msg'){tone(1760,t,.25,'sine',.13);tone(2349,t+.12,.35,'sine',.11)}
+ else if(k==='thunder'){nburst(t,3,'lowpass',110,1.2)}
+ else if(k==='step'){for(let i=0;i<6;i++)nburst(t+i*.22,.06,'bandpass',500,.25,AU.sfx,1.5)}
+ else if(k==='gasp'){const o=tone(620,t,.4,'sine',.25);o.frequency.linearRampToValueAtTime(900,t+.15);tone(1100,t+.08,.3,'sine',.12)}
+ else if(k==='laugh'){for(let i=0;i<5;i++){tone(880+i*60,t+i*.12,.18,'sine',.1);tone(1320+i*80,t+i*.12,.14,'sine',.06)}}
+ else if(k==='knock'){for(let i=0;i<3;i++)nburst(t+i*.2,.06,'bandpass',800,.6,AU.sfx,3)}
+ else if(k==='sigh'){const f=nburst(t,1.2,'bandpass',500,.5,AU.sfx,.8);f.frequency.linearRampToValueAtTime(300,t+1.2)}
+}
+let ambKind=null,ambNodes=[],ambTimer=null;
+function ambient(kind){if(!AU.ctx)return;ambKind=kind;ambNodes.forEach(n=>{try{n.stop()}catch(e){}});ambNodes=[];const c=AU.ctx;
+ const layer=(type,freq,vol,q,lfo)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q||.7;const g=c.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(AU.amb);if(lfo){const o=c.createOscillator(),og=c.createGain();o.frequency.value=lfo;og.gain.value=vol*.6;o.connect(og);og.connect(g.gain);o.start();ambNodes.push(o)}s.start(0,Math.random()*1.5);ambNodes.push(s)};
+ const street=[['lowpass',480,.07,.7,.13],['bandpass',430,.05,1.3,.31]];
+ ({map:[['lowpass',320,.05,.7,.09]],street,hongdae:street,cafe:[['bandpass',520,.045,1.4,.23],['lowpass',260,.035]],office:[['lowpass',200,.04],['bandpass',480,.02,1.5,.2]],night:[['lowpass',260,.06,.6,.07]],water:[['bandpass',1400,.1,.5,.2],['lowpass',500,.06]],palace:[['lowpass',380,.035,.6,.08]],park:[['lowpass',380,.04,.6,.1],['bandpass',1200,.02,.5]]}[kind]||[]).forEach(a=>layer(...a));
+ if(WX.sky==='rain'){layer('highpass',1800,.08);layer('lowpass',700,.05)}
+ if(WX.sky==='snow')layer('lowpass',330,.035,.6,.05);
+ clearTimeout(ambTimer);(function ev(){ambTimer=setTimeout(()=>{if(AU.ctx&&AU.mode<2&&!$('#game').hidden)ambEvent(ambKind);ev()},2200+Math.random()*5000)})()}
+function ambEvent(k){const t=AU.ctx.currentTime+.02,r=Math.random(),A=AU.amb;
+ if(k==='street'||k==='map'||k==='hongdae'){
+  if(r<.2){tone(392,t,.22,'square',.025,A);tone(392,t+.28,.3,'square',.025,A)}
+  else if(r<.38){tone(2093,t,.6,'sine',.04,A);tone(2093,t+.16,.6,'sine',.035,A)}
+  else if(r<.58){const o=tone(110,t,1.8,'sawtooth',.02,A,.3);o.frequency.linearRampToValueAtTime(190,t+1.6)}
+  else if(r<.78){for(let i=0;i<5;i++)nburst(t+i*.35,.05,'bandpass',700,.08,A,1.2)}
+  else if(k==='hongdae'){[[57,61,64,69],[55,59,62,67],[53,57,60,65]][Math.floor(Math.random()*3)].forEach((m,i)=>tone(mtf(m),t+i*.035,1.8,'triangle',.05,A))}
+  else{const o=tone(660,t,.9,'sine',.03,A);o.frequency.linearRampToValueAtTime(520,t+.9)}}
+ else if(k==='cafe'){if(r<.5){tone(2700+Math.random()*900,t,.4,'sine',.035,A);tone(3400,t+.07,.3,'sine',.025,A)}else if(r<.75)nburst(t,1.6,'highpass',3200,.07,A)}
+ else if(k==='office'){if(r<.5)for(let i=0;i<8;i++)nburst(t+i*.09,.03,'highpass',3000,.05,A,2);else if(r<.7)tone(1318,t,.6,'sine',.03,A)}
+ else if(k==='night'){if(r<.5)nburst(t,2.5,'lowpass',380,.07,A);else if(r<.65){const o=tone(500,t,1.2,'sine',.015,A);o.frequency.linearRampToValueAtTime(380,t+1.2)}}
+ else if(k==='palace'||k==='park'){for(let i=0;i<3;i++){const o=tone(2800+Math.random()*900,t+i*.12,.1,'sine',.03,A);o.frequency.linearRampToValueAtTime(3900,t+i*.12+.08)}}
+ else if(k==='water'){if(r<.4)tone(1800+Math.random()*1200,t,.15,'sine',.02,A)}}
+let mood='calm',beat=0,nextT=0;
+const MOODS={calm:{bpm:72,ch:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]]},drama:{bpm:56,ch:[[57,60,64],[53,57,60],[50,53,57],[52,56,59]]},romance:{bpm:64,ch:[[53,57,60],[55,59,62],[52,55,59],[57,60,64]]},tension:{bpm:48,ch:[[48,51,55],[47,50,54],[46,49,53],[45,48,52]]},happy:{bpm:88,ch:[[60,64,67],[65,69,72],[62,65,69],[67,71,74]]},sad:{bpm:52,ch:[[57,60,64],[55,58,62],[53,57,60],[52,55,59]]}};
+function setMood(m){mood=m}
+function startMusic(){const c=AU.ctx;nextT=c.currentTime+.3;setInterval(()=>{if(!AU.ctx)return;while(nextT<c.currentTime+.4){playBeat(nextT);nextT+=60/MOODS[mood].bpm/2}},100)}
+function playBeat(t){const M=MOODS[mood],bar=Math.floor(beat/8)%4,b=beat%8,ch=M.ch[bar];
+ if(b===0){tone(mtf(ch[0]-12),t,3,'sine',.16,AU.music,.04);if(mood==='drama')tone(mtf(ch[0]-24),t,3.5,'triangle',.06,AU.music,.3)}
+ const arp=[0,1,2,1,0,2,1,2];tone(mtf(ch[arp[b]]+12),t,1.3,'triangle',.06,AU.music,.01);
+ if(mood!=='drama'&&(b===3||b===6)&&Math.random()<.5){const p=[72,74,76,79,81];tone(mtf(p[Math.floor(Math.random()*5)]+12),t,1.1,'sine',.045,AU.music)}
+ beat++}
+
+const INTERJ=/^(Omo|Aigoo|Ahh*|Ohh*|Uhh*|Ehh*|Hmm+|Hah|Phew|Hohoho|What|Shh)[!?….]*/i;
+function say(text,who,force){if((AU.mode===2&&!force)||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/…/g,', '));const v=VOX[who]||VOX.narr;u.pitch=v[0];u.rate=v[1]*.92;const ko=false;u.lang=ko?'ko-KR':'en-US';const vs=speechSynthesis.getVoices(),vv=vs.find(x=>x.lang&&x.lang.startsWith(ko?'ko':'en'));if(vv)u.voice=vv;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------------- state ---------------- */
+let S=null;
+function load(){try{S=JSON.parse(localStorage.getItem(CFG.store))}catch(e){}if(!S||!S.words)S={ep:1,step:0,maxEp:1,words:[],hearts:Object.fromEntries(CFG.meters.map(m=>[m.k,m.start])),done:{},msgs:[],unread:0,at:EPISODES[0].missions[0].p}}
+function save(){try{localStorage.setItem(CFG.store,JSON.stringify(S))}catch(e){}}
+const EP=()=>EPISODES[S.ep-1];
+const mission=()=>EP().missions[S.step];
+function platMsg(type,data){if(EMBED){try{window.parent.postMessage({seoul:type,...data},'*')}catch(e){}}}
+
+const toastEl=$('#toast');let tt;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2400)}
+
+let scene=[],idx=0,place=null,curKey=null,isMission=false,rightWho=null;
+function hud(){
+ $('#wordsChip').textContent='Words '+S.words.length;
+ $('#wx').textContent=CFG.city+' · '+SKY[WX.sky][phase()==='day'?'day':'night']+' · '+WX.t+'°C';
+ $('#unread').hidden=!S.unread;$('#unread').textContent=S.unread;
+ $('#meters').innerHTML=CFG.meters.map(m=>`<div class="hr"><span>${esc(m.n)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,S.hearts[m.k]||0))}%;${m.col?'background:'+m.col:''}"></i></div></div>`).join('');
+ $('#epNum').textContent='Episode '+S.ep;$('#epTitle').textContent=EP().title;
+ const m=mission();$('#mtext').textContent=m?m.m:'Episode finished! Explore '+CFG.city+' or start the next episode from your notebook.';
+ const p=PLACES.find(p=>p.id===S.at)||PLACES[0];$('#me').style.left=p.x+'%';$('#me').style.top=p.y+'%';
+ const ph=phase();$('#night').style.opacity=ph==='night'?.32:ph==='dusk'?.12:0;$('#sceneTint').style.opacity=(place&&DAYBG[place.id]&&!KEYBG[curKey]&&ph!=='day')?(ph==='night'?.45:.15):0;
+ $('#pins').innerHTML=PLACES.map(p=>{const st=(p.unlock||1)>S.ep?'lock':m&&m.p===p.id?'now':(S.done[S.ep+':'+p.id]?'done':'');return `<button class="pin ${st}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="lb">${esc(p.name)}${st==='lock'?' · Ep '+p.unlock:''}</span><span class="dot"></span></button>`}).join('');
+}
+const world=$('#world'),stage=$('#stage');
+let panX=null,dragging=false;
+const isMob=()=>innerWidth<=760&&innerHeight>innerWidth;
+function setPan(x,anim){const W=stage.clientWidth,WW=world.clientWidth;panX=Math.min(0,Math.max(W-WW,x));world.style.transition=anim===false?'none':'';world.style.transform=`translate(${panX}px,0)`}
+function zoom(p,s){if(isMob()){if(p)setPan(stage.clientWidth/2-p.x/100*world.clientWidth);else if(panX===null){const q=PLACES.find(x=>x.id===S.at)||PLACES[0];setPan(stage.clientWidth/2-q.x/100*world.clientWidth)}return}
+ if(!p){world.style.transform='';return}const W=stage.clientWidth,H=stage.clientHeight;let tx=W/2-p.x/100*W*s,ty=H*.36-p.y/100*H*s;tx=Math.min(0,Math.max(W-W*s,tx));ty=Math.min(0,Math.max(H-H*s,ty));world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`}
+function closeAll(){['#card','#dlg','#side','#end'].forEach(s=>$(s).hidden=true);$('#scene').classList.remove('on')}
+function panelsOnly(){['#card','#side','#end'].forEach(x=>$(x).hidden=true)}
+
+function openCard(id){
+ const p=PLACES.find(x=>x.id===id);closeAll();const c=$('#card'),m=mission();
+ let action='',go=null;
+ if((p.unlock||1)>S.ep)action=`<p class="pen" style="font-size:22px">Opens in Episode ${p.unlock}</p>`;
+ else if(m&&m.p===p.id){go=()=>start(p,m.k,true);action=`<p style="margin:4px 0"><b>Mission:</b> ${esc(m.m)}</p>`}
+ else if(p.free&&S.ep>=1&&S.done['1:'+EPISODES[0].missions[0].p]){go=()=>start(p,'free_'+p.id,false)}
+ else if(S.done[S.ep+':'+p.id])action=`<p class="pen" style="font-size:22px">You were here today. Follow your mission!</p>`;
+ else action=`<p class="pen" style="font-size:22px">Not now… follow your mission!</p>`;
+ const face=p.who&&(p.unlock||1)<=S.ep+1?(window.ICONS&&ICONS[p.who]?`<div class="face" style="float:right;margin-left:10px;background:${PEOPLE[p.who].c}">${ICONS[p.who]}</div>`:`<img src="${A('img/'+p.who+'-face.jpg')}" alt="${esc(PEOPLE[p.who].n)}" style="float:right;width:64px;height:64px;border-radius:50%;border:2px solid var(--brown);margin-left:10px">`):'';
+ c.innerHTML=`${face}<h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p>${action}<div class="row">${go?'<button class="btn pri" id="goBtn">Go</button>':''}<button class="btn" id="cardX">Back</button></div>`;
+ c.hidden=false;zoom(p,1.6);
+ if(go)$('#goBtn').onclick=go;$('#cardX').onclick=()=>{c.hidden=true;zoom(null)};
+}
+function start(p,key,miss){window.__place=p.name;closeAll();S.at=p.id;save();place=p;curKey=key;isMission=miss;hud();zoom(p,2.3);sfx('step');
+ scene=SCENES[key].slice();idx=0;busy=false;ended=false;rightWho=null;setMood('calm');ambient(AMB[p.id]||'street');
+ let bgPath=KEYBG[key]||BG[p.id]||'';if(!KEYBG[key]&&DAYBG[p.id]&&phase()==='day'){bgPath=bgPath.replace('.jpg','-day.jpg')}const bg=A(bgPath)||'';const sc=$('#scene');sc.style.backgroundImage=bg?`url(${bg})`:'none';$('#chR').classList.remove('show','dim','speak');$('#chL').classList.remove('show','dim','speak');
+ curExpr=null;$('#chL').src=A('img/me.png');
+ setTimeout(()=>{sc.classList.add('on');$('#chL').classList.add('show');step()},bg?600:900)}
+const EXPR=[];let curExpr=null,rightExpr=null;
+const CHAR_EXPR={};
+function cast(who,expr){const Lc=$('#chL'),R=$('#chR');
+ if(who==='me'&&expr&&EXPR.includes(expr)&&curExpr!==expr){curExpr=expr;Lc.src=A('img/me-'+expr+'.jpg')}
+ else if(who==='me'&&!expr&&curExpr){curExpr=null;Lc.src=A('img/me.png')}
+ if(who&&who!=='me'&&PEOPLE[who]&&PEOPLE[who].img){
+  if(who!==rightWho){const had=!!rightWho;rightWho=who;rightExpr=null;R.classList.remove('show');setTimeout(()=>{const hasEx=expr&&CHAR_EXPR[who]&&CHAR_EXPR[who].includes(expr);R.src=A('img/'+who+(hasEx?'-'+expr:'')+( hasEx?'.jpg':'.png'));R.alt=PEOPLE[who].n;R.classList.add('show')},had?200:0);if(expr)rightExpr=expr}
+  else if(expr&&CHAR_EXPR[who]&&CHAR_EXPR[who].includes(expr)&&rightExpr!==expr){rightExpr=expr;R.src=A('img/'+who+'-'+expr+'.jpg')}
+  else if(!expr&&rightExpr){rightExpr=null;R.src=A('img/'+who+'.png')}}
+ Lc.classList.toggle('speak',who==='me');Lc.classList.toggle('dim',!!rightWho&&who===rightWho);
+ R.classList.toggle('speak',!!rightWho&&who===rightWho);R.classList.toggle('dim',who==='me')}
+function face(k){const P=PEOPLE[k];return `<div class="face" style="background:${P.c};color:${P.fg||'#5b3a2c'}">${window.ICONS&&ICONS[k]?ICONS[k]:P.img?`<img src="${A('img/'+k+'-face.jpg')}" alt="">`:P.i}</div>`}
+let busy=false,ended=false;
+const next=()=>{if(busy||ended)return;idx++;step()};
+function nextBtn(){return `<div class="row"><span style="flex:1"></span><button class="btn pri sm" id="nx">Next →</button></div>`}
+function step(){
+ const d=$('#dlg');
+ if(idx>=scene.length){finish();return}
+ const s=scene[idx];
+ if(s.type==='sfx'){sfx(s.k);busy=true;d.querySelectorAll('button').forEach(b=>b.disabled=true);setTimeout(()=>{busy=false;next()},s.k==='twist'?700:300);return}
+ if(s.type==='weather'){setSky(s.k,true);next();return}
+ if(s.type==='msg'){if(!S.msgs.some(m=>m.text===s.text)){S.msgs.push({from:s.from,text:s.text,es:s.es,reply:s.reply||null,answered:false});S.unread++;save();hud()}sfx('phone');toast('New message from '+PEOPLE[s.from].n);next();return}
+ cast(s.type?(s.type==='word'?null:'me'):s.who,s.ex);
+ if(!s.type){
+  const text=fill(s.text),m=text.match(INTERJ);
+  d.innerHTML=`${face(s.who)}<div class="body"><div class="who">${esc(PEOPLE[s.who].n||'')}</div><div class="txt">${esc(text)}</div><p class="es" hidden>${esc(fill(s.es))}</p><div class="row"><button class="btn sm" id="sp">Listen</button><button class="btn sm" id="esB">En español</button><span style="flex:1"></span><button class="btn pri sm" id="nx">Next →</button></div></div>`;
+  $('#sp').onclick=()=>say(text,s.who,true);$('#esB').onclick=()=>{d.querySelector('.es').hidden^=1};$('#nx').onclick=next;
+  /* auto-interjection disabled — interferes with music */
+ } else if(s.type==='choice'||s.type==='gap'||s.type==='branch'){
+  const opts=s.type==='gap'?s.opts.map(o=>({t:o,ok:o===s.ans,fb:o===s.ans?s.fb:'Not quite. Try again! '+s.fb})):s.type==='branch'?s.opts.map(o=>({...o,ok:1,fb:''})):s.opts;
+  const q=s.type==='gap'?`${esc(s.before)} <b style="border-bottom:2px solid var(--pink2);padding:0 30px"> </b> ${esc(s.after)}`:'';
+  d.innerHTML=`${face('me')}<div class="body"><div class="who">${s.dec?'<span class=\"decTag\">Story choice</span> ':'You · '}${esc(s.prompt)}</div>${q?`<div class="txt">${q}</div>`:''}<div class="opts">${opts.map((o,i)=>`<button class="opt${s.dec?' dec':''}" data-i="${i}">${esc(o.t)}</button>`).join('')}</div><div id="fbx"></div></div>`;
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];
+   if(s.type==='branch'){if(o.set){Object.assign(S.hearts,o.set);save()}if(o.note)setTimeout(()=>toast('✦ '+o.note),350);if(o.heart){S.hearts[o.heart[0]]=(S.hearts[o.heart[0]]||0)+o.heart[1];save();hud();sfx('heart')}scene.splice(idx+1,0,...o.then);say(o.t.replace(/[""]/g,''),'me');next();return}
+   d.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad'));b.classList.add(o.ok?'ok':'bad');
+   $('#fbx').innerHTML=`<div class="fb ${o.ok?'ok':'bad'}">${esc(o.fb)}</div>`+(o.ok?nextBtn():'');
+   if(o.ok){sfx('ok');say(o.t,'me');if(o.heart&&!b.dataset.h){S.hearts[o.heart[0]]+=o.heart[1];b.dataset.h=1;save();toast(CFG.meterIcon+' '+(o.heart[1]>0?'+':'')+o.heart[1]+' '+(CFG.meters.find(m=>m.k===o.heart[0])||{n:o.heart[0]}).n);if(o.heart[1]>0)sfx('heart');hud()}$('#nx').onclick=next}else sfx('bad')});
+ } else if(s.type==='order'){
+  let built=[];const bank=s.words.map((w,i)=>({w,i})).sort(()=>Math.random()-.5);
+  const draw=()=>{d.innerHTML=`${face('me')}<div class="body"><div class="who">You · ${esc(s.prompt)}</div><div class="tiles built">${built.map((t,k)=>`<button class="tile" data-k="${k}">${esc(t.w)}</button>`).join('')}</div><div class="tiles bank" style="margin-top:6px">${bank.filter(t=>!built.includes(t)).map(t=>`<button class="tile" data-i="${t.i}">${esc(t.w)}</button>`).join('')}</div><div id="fbx"></div></div>`;
+   d.querySelectorAll('.bank .tile').forEach(b=>b.onclick=()=>{built.push(bank.find(t=>t.i===+b.dataset.i));draw()});
+   d.querySelectorAll('.built .tile').forEach(b=>b.onclick=()=>{built.splice(+b.dataset.k,1);draw()});
+   if(built.length===s.words.length){const ok=built.every((t,k)=>t.i===k);$('#fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?esc(s.fb):'Not quite. Tap a word to take it back and try again.'}</div>`+(ok?nextBtn():'');if(ok){sfx('ok');say(s.words.join(' '),'me');$('#nx').onclick=next}else sfx('bad')}};
+  draw();
+ } else if(s.type==='word'){
+  if(!S.words.some(w=>w.en===s.en)){S.words.push({en:s.en,es:s.es,ko:s.ex||''});save();hud();toast('New word: '+s.en);platMsg('vocab',{en:s.en,es:s.es})}sfx('word');
+  d.innerHTML=`${face('narr')}<div class="body"><div class="who">New word for your notebook</div><div class="word"><div style="flex:1"><b>${esc(s.en)}</b><div>${esc(s.es)}</div>${s.ex?`<div style="font-style:italic;color:var(--muted);font-size:14px">${esc(s.ex)}</div>`:''}</div><span class="pen" style="font-size:24px">+1</span></div><div class="row"><button class="btn sm" id="sp">Listen</button><span style="flex:1"></span><button class="btn pri sm" id="nx">Next →</button></div></div>`;
+  $('#sp').onclick=()=>say(s.en,'narr',true);$('#nx').onclick=next;
+ } else if(s.type==='type'){
+  d.innerHTML=`${face('me')}<div class="body"><div class="who">You · Type your answer</div><div class="txt">${esc(s.prompt)}</div>${s.context?`<p class="es">${esc(s.context)}</p>`:''}<div class="tin"><input type="text" id="tin" placeholder="Type in English…" autocomplete="off" spellcheck="false"><button class="btn pri sm" id="tgo">Check</button></div><div id="fbx"></div></div>`;
+  let tries=0;const check=()=>{const v=$('#tin').value.trim().toLowerCase(),ans=s.ans.split('|').map(a=>a.trim().toLowerCase());
+   if(ans.some(a=>a===v)){sfx('ok');$('#fbx').innerHTML=`<div class="fb ok">${esc(s.fb||'Perfect!')}</div>`+nextBtn();$('#nx').onclick=next}
+   else{tries++;if(tries>=3){sfx('word');$('#fbx').innerHTML=`<div class="fb ok">The answer is: <b>${esc(s.ans.split('|')[0])}</b></div>`+nextBtn();$('#nx').onclick=next}else{sfx('bad');$('#fbx').innerHTML=`<div class="fb bad">Not quite. Try again! (${3-tries} left)</div>`}}};
+  $('#tgo').onclick=check;$('#tin').onkeydown=e=>{if(e.key==='Enter')check()};setTimeout(()=>{const e=$('#tin');if(e)e.focus()},300);
+ } else if(s.type==='review'){
+  const pool=S.words.slice().sort(()=>Math.random()-.5).slice(0,s.count||6);let qi=0,score=0;
+  const showQ=()=>{if(qi>=pool.length){sfx(score>=pool.length-1?'ok':'word');
+   d.innerHTML=`${face('narr')}<div class="body"><div class="who">Episode review</div><div class="txt">You got <b>${score}/${pool.length}</b> correct!</div>${nextBtn()}</div>`;$('#nx').onclick=next;return}
+   const w=pool[qi],opts=[w.es];while(opts.length<3){const r=S.words[Math.floor(Math.random()*S.words.length)].es;if(!opts.includes(r))opts.push(r)}opts.sort(()=>Math.random()-.5);
+   d.innerHTML=`${face('narr')}<div class="body"><div class="who">Review · ${qi+1}/${pool.length}</div><div class="txt">What is <b>"${esc(w.en)}"</b> in Spanish?</div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fbx"></div></div>`;
+   d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=opts[+b.dataset.i]===w.es;d.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad'));b.classList.add(ok?'ok':'bad');
+    if(ok){score++;sfx('ok')}else sfx('bad');$('#fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?'Correct!':'The answer is: '+w.es}</div>`;setTimeout(()=>{qi++;showQ()},ok?800:1500)})};
+  showQ();
+ } else if(s.type==='cond'){
+  const val=S.hearts[s.heart]||0;const branch=val>=s.min?s.then:s.else;
+  if(branch&&branch.length)scene.splice(idx+1,0,...branch);next();return;
+ }
+ d.hidden=false;
+}
+function finish(){
+ if(ended)return;ended=true;
+ $('#dlg').hidden=true;$('#scene').classList.remove('on');$('#chL').classList.remove('show');$('#chR').classList.remove('show');
+ setMood('calm');ambient('map');
+ let epEnd=false;
+ if(isMission){S.done[S.ep+':'+place.id]=1;S.step++;if(S.step>=EP().missions.length){epEnd=true;S.maxEp=Math.max(S.maxEp,Math.min(EPISODES.length,S.ep+1));S.finished=S.finished||{};S.finished[S.ep]=1;platMsg('done',{ep:S.ep,words:S.words.length,hearts:S.hearts})}}
+ save();hud();zoom(null);
+ if(epEnd)endCard();else toast(isMission?'Mission complete!':'Nice visit!');
+}
+function endCard(){const e=$('#end'),E=EP(),last=S.ep>=EPISODES.length;sfx('twist');
+ e.innerHTML=`<div class="pen" style="font-size:26px">${last?'The end':'To be continued…'}</div><h2>End of Episode ${S.ep}</h2>${E.img&&window.ICONS&&ICONS[E.img]?`<div class="face" style="margin:0 auto;width:110px;height:110px;padding:14px;background:${PEOPLE[E.img].c}">${ICONS[E.img]}</div>`:E.img?`<img src="${A('img/'+E.img+'-face.jpg')}" alt="" style="height:120px;width:120px;border-radius:50%;border:2px solid var(--brown);object-fit:cover">`:''}<p>${esc(E.teaser)}</p><div class="row" style="justify-content:center;margin:12px 0"><span class="tag">${S.words.length} words</span>${CFG.meters.map(m=>`<span class="tag" style="background:var(--peach)">${esc(m.n)} ${S.hearts[m.k]}</span>`).join('')}</div><div class="row" style="justify-content:center">${last?'':`<button class="btn pri" id="nextEp">Start Episode ${S.ep+1}</button>`}<button class="btn" id="endX">Explore ${esc(CFG.city)}</button></div>`;
+ e.hidden=false;$('#endX').onclick=()=>e.hidden=true;const n=$('#nextEp');if(n)n.onclick=()=>{goEp(S.ep+1)}}
+function goEp(n){S.ep=n;S.step=0;S.done={};save();closeAll();zoom(null);hud();toast('Episode '+n+': '+EP().title);sfx('door');setTimeout(()=>{if($('#dlg').hidden&&$('#card').hidden&&mission())openCard(mission().p)},700)}
+
+function phone(){
+ panelsOnly();S.unread=0;save();hud();const p=$('#side');
+ const body=S.msgs.length?S.msgs.slice().reverse().map(m=>{const i=S.msgs.indexOf(m);return `<div class="bub"><small>${esc(PEOPLE[m.from].n)}</small>${esc(m.text)}<small class="es" hidden>${esc(m.es)}</small></div>`+(m.reply?(m.answered?`<div class="bub me">${esc(m.reply.find(r=>r.ok).t)}</div>`:`<div class="opts">${m.reply.map((r,k)=>`<button class="opt" data-m="${i}" data-k="${k}">${esc(r.t)}</button>`).join('')}</div>`):'')}).join(''):'<p class="pen" style="font-size:22px">No messages yet.</p>';
+ p.innerHTML=`<header><b>Phone</b><div class="row"><button class="btn sm" id="pes">ES</button><button class="btn sm" id="px" aria-label="Close">✕</button></div></header><div class="sc">${body}</div>`;p.hidden=false;
+ $('#px').onclick=()=>p.hidden=true;$('#pes').onclick=()=>p.querySelectorAll('.es').forEach(e=>e.hidden^=1);
+ p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const m=S.msgs[+b.dataset.m],r=m.reply[+b.dataset.k];if(r.ok){m.answered=true;save();sfx('msg');toast('Sent!');phone()}else{b.classList.add('bad');sfx('bad');toast('Hmm… that sounds strange. Try again!')}});
+}
+function notebook(){
+ panelsOnly();const p=$('#side');
+ const eps=EPISODES.map((E,i)=>{const n=i+1,open=n<=S.maxEp;return `<div class="nb"><span style="text-align:left;color:var(--ink)"><b>${n}. ${esc(E.title)}</b>${S.finished&&S.finished[n]?' ✓':''}</span>${open?`<button class="btn sm" data-ep="${n}">${n===S.ep?'Restart':'Play'}</button>`:'<span>Locked</span>'}</div>`}).join('');
+ p.innerHTML=`<header><b>My notebook</b><button class="btn sm" id="px" aria-label="Close">✕</button></header><div class="sc"><div class="k" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Episodes</div>${eps}<div class="k" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:8px">My words (${S.words.length})</div>${S.words.length?S.words.slice().reverse().map(w=>`<div class="nb"><b>${esc(w.en)}</b><span>${esc(w.es)}</span></div>`).join(''):'<p class="pen" style="font-size:22px">Your new words will appear here.</p>'}<button class="btn sm" id="reset" style="margin-top:8px">Start the whole story again</button></div>`;
+ p.hidden=false;$('#px').onclick=()=>p.hidden=true;
+ p.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>goEp(+b.dataset.ep));
+ $('#reset').onclick=()=>{S=null;try{localStorage.removeItem(CFG.store)}catch(e){}load();closeAll();hud();zoom(null);toast('New start!')};
+}
+
+/* ---------------- wiring ---------------- */
+load();
+$('#world img').src=A('map.jpg');document.title=CFG.title;$('#bgblur').style.backgroundImage=`url(${A('map.jpg')})`;$('.door .frame').style.backgroundImage=`url(${A('map.jpg')})`;$('#chL').src=A('img/me.png');
+if(EMBED){$('#intro .top').hidden=true;addEventListener('message',e=>{if(e.data&&e.data.seoul==='open'&&AU.ctx)AU.ctx.resume()})}
+document.addEventListener('pointerdown',()=>{if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume()});
+$('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b)openCard(b.dataset.id)});
+$('#phoneBtn').onclick=phone;$('#nbBtn').onclick=notebook;
+$('#sndBtn').onclick=()=>{initAudio();AU.mode=(AU.mode+1)%3;applyMode();try{if(AU.mode===2)speechSynthesis.cancel()}catch(e){}};
+$('#closeBtn').onclick=()=>{if(EMBED){try{speechSynthesis.cancel()}catch(e){}if(AU.ctx)AU.ctx.suspend();window.parent.postMessage({seoul:'close'},'*');return}closeAll();zoom(null);$('#game').hidden=true;$('#intro').hidden=false;$('#door').classList.remove('open');ambient('map')};
+function fit(){const w=$('#wrap'),st=$('#stage'),W=w.clientWidth,H=w.clientHeight,m=isMob();document.body.classList.toggle('mob',m);
+ if(m){st.style.width=W+'px';st.style.height=H+'px';world.style.width=Math.max(W,H*16/9)+'px';world.style.height=H+'px';panX=null;zoom(null)}
+ else{st.style.height='';st.style.width=Math.min(W,H*16/9)+'px';world.style.width='';world.style.height='';world.style.transform=''}}
+try{const wrapObs=new ResizeObserver(()=>{if(!$('#game').hidden){fit();fxSize()}});wrapObs.observe($('#wrap'))}catch(er){}
+(function drag(){let sx=0,sp=0,moved=0,on=false;
+ stage.addEventListener('pointerdown',e=>{if(!isMob()||$('#scene').classList.contains('on')||!$('#side').hidden||e.target.closest('.sheet'))return;on=true;moved=0;sx=e.clientX;sp=panX||0});
+ addEventListener('pointermove',e=>{if(!on)return;const dx=e.clientX-sx;moved=Math.max(moved,Math.abs(dx));if(moved>6){dragging=true;setPan(sp+dx,false)}});
+ addEventListener('pointerup',()=>{on=false;setTimeout(()=>{dragging=false;world.style.transition=''},0)});
+ stage.addEventListener('click',e=>{if(dragging&&e.target.closest('.pin')){e.stopPropagation();e.preventDefault()}},true)})();
+function enter(){initAudio();sfx('door');$('#door').classList.add('open');setTimeout(()=>{$('#intro').hidden=true;$('#game').hidden=false;fit();fxSize();hud();const m=mission();if(m&&S.step===0)setTimeout(()=>openCard(m.p),400)},1100)}
+$('#door').onclick=enter;$('#openBtn').onclick=enter;
+$('#wx').onclick=()=>{const ks=Object.keys(SKY);setSky(ks[(ks.indexOf(WX.sky)+1)%ks.length],true)};
+(function weatherClock(){setTimeout(()=>{let k=pickSky();if(k===WX.sky)k=pickSky();if(k!==WX.sky&&!$('#game').hidden)setSky(k,true);else setSky(WX.sky);weatherClock()},(3+Math.random()*4)*60000)})();
+setInterval(()=>{if(!$('#game').hidden)hud()},60000);
+const fx=$('#fx'),cx=fx.getContext('2d');let P=[];
+function fxSize(){const r=fx.getBoundingClientRect(),dp=devicePixelRatio||1;fx.width=Math.max(1,r.width*dp);fx.height=Math.max(1,r.height*dp);cx.setTransform(dp,0,0,dp,0,0)}
+function fxLoop(){requestAnimationFrame(fxLoop);if($('#game').hidden)return;const W=fx.clientWidth,H=fx.clientHeight;if(!W)return;cx.clearRect(0,0,W,H);
+ if(WX.sky!=='clear'){cx.fillStyle=WX.sky==='snow'?'rgba(225,230,245,.16)':'rgba(90,95,120,.2)';cx.fillRect(0,0,W,H)}
+ if(WX.sky!=='rain'&&WX.sky!=='snow')return;
+ const n=WX.sky==='rain'?Math.round(W/5):Math.round(W/9);while(P.length<n)P.push({x:Math.random()*W,y:Math.random()*H,v:.6+Math.random()*.6,s:Math.random()*6});P.length=n;
+ if(WX.sky==='rain'){cx.strokeStyle='rgba(220,230,255,.55)';cx.lineWidth=1.2;cx.beginPath();for(const p of P){p.y+=14*p.v;p.x-=2*p.v;if(p.y>H){p.y=-12;p.x=Math.random()*W*1.1}cx.moveTo(p.x,p.y);cx.lineTo(p.x+3,p.y-13)}cx.stroke()}
+ else{cx.fillStyle='rgba(255,255,255,.92)';for(const p of P){p.y+=1.1*p.v;p.s+=.02;p.x+=Math.sin(p.s)*.6;if(p.y>H){p.y=-6;p.x=Math.random()*W}cx.beginPath();cx.arc(p.x,p.y,1.4+p.v*1.6,0,7);cx.fill()}}}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(fxLoop);
+setSky(Math.random()<.6?'clear':pickSky());
+addEventListener('resize',()=>{fit();fxSize();if(!$('#card').hidden||!$('#dlg').hidden){const p=PLACES.find(x=>x.id===S.at);zoom(p,$('#dlg').hidden?1.6:2.3)}});
+try{speechSynthesis.getVoices()}catch(e){}
+hud();
+
+}
+</script>
+<style id="anim">
+@keyframes chIn{from{translate:var(--from,-60px) 0;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes breathe{0%,100%{scale:1 1}50%{scale:1.008 1.016}}
+@keyframes talk{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes hop{0%,100%{translate:0 0}30%{translate:0 -28px}60%{translate:0 0}75%{translate:0 -8px}}
+@keyframes shake{0%,100%{translate:0 0}20%{translate:-9px 3px}40%{translate:8px -3px}60%{translate:-6px 2px}80%{translate:5px -1px}}
+#scene .ch{transform-origin:50% 100%}
+#scene .r{--from:60px}
+#scene .ch.show{animation:chIn .55s cubic-bezier(.2,.8,.3,1),breathe 3.4s ease-in-out .55s infinite}
+#scene .ch.show.speak{animation:chIn .55s cubic-bezier(.2,.8,.3,1),breathe 3.4s ease-in-out .55s infinite,talk .9s ease-in-out .55s infinite}
+#scene .ch.show.hop{animation:hop .7s ease-out}
+#stage.shake{animation:shake .45s ease-in-out}
+#life{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#life .puff{position:absolute;width:2.2%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff 0,#f3e9e6cc 45%,#fff0 70%);animation:puff 9s linear infinite;opacity:0}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:.85}100%{opacity:0;transform:translate(160%,-260%) scale(2.6)}}
+#life .gull{position:absolute;width:1.8%;animation:gull var(--d,26s) linear infinite}
+#life .gull svg{width:100%;animation:flap .5s ease-in-out infinite alternate;transform-origin:50% 60%}
+@keyframes flap{to{transform:scaleY(.35)}}
+@keyframes gull{from{transform:translateX(0)}to{transform:translateX(var(--dx,-900%))}}
+#life .boat{position:absolute;width:3.2%;animation:sail var(--d,60s) linear infinite alternate}
+#life .boat svg{width:100%;animation:bob 2.4s ease-in-out infinite}
+@keyframes sail{from{transform:translateX(0)}to{transform:translateX(var(--dx,600%))}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12%) rotate(2deg)}}
+#life .glint{position:absolute;width:.9%;aspect-ratio:1;background:radial-gradient(#fff 0,#fff8 35%,#fff0 70%);border-radius:50%;animation:glint var(--d,3s) ease-in-out infinite;opacity:0}
+@keyframes glint{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.3)}}
+#life .cloud{position:absolute;width:9%;height:2.6%;border-radius:99px;background:#fff9;filter:blur(3px);animation:cloud var(--d,90s) linear infinite alternate}
+@keyframes cloud{to{transform:translateX(var(--dx,120%))}}
+@media (prefers-reduced-motion:reduce){#life,#scene .ch,#stage{animation:none!important}#life *{animation:none!important}}
+</style>
+<script>
+(function(){
+const L=window.LIFE||null, w=document.getElementById('world');
+if(L&&w){const d=document.createElement('div');d.id='life';let h='';
+ const pos=(x,y,e='')=>`style="left:${x}%;top:${y}%;${e}"`;
+ (L.smoke||[]).forEach(([x,y])=>{for(let i=0;i<4;i++)h+=`<i class="puff" ${pos(x,y,`animation-delay:${i*2.25}s`)}></i>`});
+ (L.gulls||[]).forEach(([x,y,dx,dur],i)=>h+=`<i class="gull" ${pos(x,y,`--dx:${dx}%;--d:${dur}s;animation-delay:-${i*7}s`)}><svg viewBox="0 0 40 16"><path d="M2,12 Q11,2 20,11 Q29,2 38,12" fill="none" stroke="#3a3340" stroke-width="3" stroke-linecap="round"/></svg></i>`);
+ (L.boats||[]).forEach(([x,y,dx,dur,c],i)=>h+=`<i class="boat" ${pos(x,y,`--dx:${dx}%;--d:${dur}s;animation-delay:-${i*11}s`)}><svg viewBox="0 0 60 50"><path d="M30,4 L30,34 L50,34 Z" fill="#fffaf0" stroke="#3a3340" stroke-width="2.5" stroke-linejoin="round"/><path d="M28,10 L28,34 L12,34 Z" fill="${c||'#e2574c'}" stroke="#3a3340" stroke-width="2.5" stroke-linejoin="round"/><path d="M6,36 H54 L46,46 H14 Z" fill="#7a4a35" stroke="#3a3340" stroke-width="2.5" stroke-linejoin="round"/></svg></i>`);
+ (L.glints||[]).forEach(([x,y],i)=>h+=`<i class="glint" ${pos(x,y,`--d:${2.4+i%3*.9}s;animation-delay:${i*.7}s`)}></i>`);
+ (L.clouds||[]).forEach(([x,y,dx,dur])=>h+=`<i class="cloud" ${pos(x,y,`--dx:${dx}%;--d:${dur}s`)}></i>`);
+ d.innerHTML=h;const pins=document.getElementById('pins');w.insertBefore(d,pins||null)}
+if(typeof sfx==='function'){const o=sfx;window.sfx=function(k){try{
+ if(k==='crash'){const s=document.getElementById('stage');if(s){s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');setTimeout(()=>s.classList.remove('shake'),500)}}
+ if(k==='twist'||k==='heart'){const c=document.querySelector('#scene .ch.show.speak')||document.querySelector('#scene .ch.show');if(c){c.classList.remove('hop');void c.offsetWidth;c.classList.add('hop');setTimeout(()=>c.classList.remove('hop'),750)}}
+}catch(e){}return o.apply(this,arguments)}}
+})();
+</script>
+<style id="storymode">
+body.nochars #scene .ch{display:none!important}
+body.nochars .face{width:74px;height:74px;padding:4px;overflow:hidden;background:#fff3e3!important}
+body.nochars .face svg{width:100%;height:100%}
+#log{position:absolute;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));bottom:var(--lb,200px);z-index:8;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#log .ln{align-self:flex-start;max-width:78%;background:#fffaf0e6;border:1.5px solid var(--brown);border-radius:16px 16px 16px 4px;padding:6px 12px;font:400 15px/1.35 Fraunces,serif;color:var(--brown);animation:lnIn .35s ease-out}
+#log .ln.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:#ffe8efe6}
+#log .ln b{display:block;font:700 11px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#log .ln.o1{opacity:.92}#log .ln.o2{opacity:.55}
+@keyframes lnIn{from{opacity:0;transform:translateY(10px)}}
+#placeCard{position:absolute;left:50%;top:16%;transform:translate(-50%,0);z-index:9;background:#fffaf0;border:2px solid var(--brown);border-radius:18px;padding:14px 26px;text-align:center;box-shadow:0 10px 30px #3a1e2a40;pointer-events:none;opacity:0}
+#placeCard.on{animation:pc 2.6s ease-in-out forwards}
+#placeCard small{display:block;font:700 12px 'Plus Jakarta Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#placeCard b{font:500 30px Fraunces,serif;color:var(--brown)}
+@keyframes pc{0%{opacity:0;transform:translate(-50%,-14px) rotate(-2deg)}15%,80%{opacity:1;transform:translate(-50%,0) rotate(-1deg)}100%{opacity:0;transform:translate(-50%,-8px)}}
+#dlg .txt.typing{cursor:pointer}
+@media (max-width:700px){#log{display:none}}
+</style>
+<script>
+(function(){
+if(!window.NOCHARS)return;document.body.classList.add('nochars');
+const stage=document.getElementById('stage')||document.body,dlg=document.getElementById('dlg');
+const log=document.createElement('div');log.id='log';stage.appendChild(log);
+const pc=document.createElement('div');pc.id='placeCard';stage.appendChild(pc);
+let last=null,hist=[];const PEOPLE_ME=window.ME_NAME||'';
+const posLog=()=>{log.style.setProperty('--lb',(dlg.hidden?14:dlg.offsetHeight+24)+'px')};
+const renderLog=()=>{log.innerHTML=hist.slice(-2).map((h,i,a)=>`<div class="ln ${h.me?'me':''} ${a.length-i===2?'o2':'o1'}"><b>${h.who}</b>${h.txt}</div>`).join('');posLog()};
+let typing=null;
+let lastBody=null;
+new MutationObserver(()=>{if(dlg.hidden){posLog();return}
+ const body=dlg.querySelector('.body');if(!body||body===lastBody){posLog();return}lastBody=body;
+ if(last){hist.push(last);last=null;renderLog()}
+ const t=dlg.querySelector('.txt'),w=dlg.querySelector('.who');
+ if(t&&w&&dlg.querySelector('#sp')&&!dlg.querySelector('.opts,.tin,.tiles,.word')){
+  last={who:w.textContent,txt:t.innerHTML,me:w.textContent===(PEOPLE_ME||'')};
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const full=t.textContent;t.textContent='';t.classList.add('typing');let i=0;clearInterval(typing);
+   const done=()=>{clearInterval(typing);t.textContent=full;t.classList.remove('typing')};t.onclick=done;
+   typing=setInterval(()=>{i+=2;t.textContent=full.slice(0,i);if(i>=full.length)done()},18)}
+ }
+ posLog()}).observe(dlg,{childList:true,attributes:true,attributeFilter:['hidden']});
+const sc=document.getElementById('scene');
+new MutationObserver(()=>{if(sc.classList.contains('on')){hist=[];last=null;renderLog();
+  const at=(window.__S&&__S.at)||null;const n=document.querySelector('#pins .pin.now .lb, #pins .pin.sel .lb');
+  pc.innerHTML=`<small>${(document.getElementById('epNum')||{}).textContent||''}</small><b>${window.__place||''}</b>`;
+  if(window.__place){pc.classList.remove('on');void pc.offsetWidth;pc.classList.add('on')}}
+ else{hist=[];last=null;log.innerHTML=''}}).observe(sc,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',posLog);
+})();
+</script>
+<style>
+.decTag{display:inline-block;background:#4b2a4c;color:#ffe9b0;border-radius:99px;padding:2px 10px;margin-right:6px;font-size:11px;letter-spacing:.08em}
+#dlg .opt.dec{border:2px solid #c9a033;background:#fff8e1;font-weight:600}
+#dlg .opt.dec:hover{background:#ffefb8}
+</style>
+</body>
+</html>

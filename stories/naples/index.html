@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Naples Job</title>
+<meta name="claude:search" content="An interactive story game for learning English at B1 level. The player explores an illustrated map of Naples, meets characters, chooses answers and fills gaps in short dialogues while a heist story unfolds over six episodes. Similar to a visual novel or graded reader.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fffaf7;--paper:#fff;--ink:#4b2a4c;--muted:#86677f;--line:#efdfe6;--pink:#ffe1ec;--pink2:#f59ab9;--peach:#ffe6d3;--yellow:#fff3c2;--red:#d2436f;--green:#23875f;--greenbg:#e6f5ee;--redbg:#fdebf1;--brown:#5b3a2c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1d28;color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #f59a5e;outline-offset:2px}
+.serif{font-family:Fraunces,Georgia,serif;font-weight:500}
+.pen{font-family:Caveat,cursive;font-weight:700;color:var(--red)}
+.ko{font-family:'Gowun Dodum',sans-serif}
+/* intro */
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+#intro .top{display:flex;align-items:center;gap:10px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);font:500 20px Fraunces,Georgia,serif}
+#intro .top i{width:26px;height:26px;border-radius:50%;background:conic-gradient(#ffc9dc 0 33%,#ffd0ab 0 66%,#ffe680 0)}
+#intro .in{flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,80px);padding:24px;flex-wrap:wrap}
+#intro h1{font:400 clamp(36px,6vw,56px)/1.05 Fraunces,Georgia,serif;margin:0 0 8px}
+#intro p{max-width:420px;margin:0 0 18px;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.door{position:relative;width:200px;height:320px;perspective:900px;border:0;background:none;padding:0}
+.door .frame{position:absolute;inset:0;border-radius:100px 100px 8px 8px;background-position:57% 40%;background-size:700% auto;border:3px solid var(--ink)}
+.door .leaf{position:absolute;inset:0;border-radius:100px 100px 8px 8px;background:var(--pink2);border:3px solid var(--ink);transform-origin:left center;transition:transform 1.1s cubic-bezier(.5,0,.2,1)}
+.door .leaf::before{content:"";position:absolute;left:22px;right:22px;top:40px;height:96px;border-radius:60px 60px 4px 4px;border:3px solid var(--ink);background:var(--pink)}
+.door .leaf::after{content:"";position:absolute;right:22px;top:170px;width:16px;height:16px;border-radius:50%;background:#f5cf55;border:3px solid var(--ink)}
+.door.open .leaf{transform:rotateY(-105deg)}
+.door .hint{position:absolute;right:-30px;top:-34px;transform:rotate(6deg);font-size:26px}
+/* game */
+#game{position:fixed;inset:0;display:flex;flex-direction:column;background:#2b1d28}
+#game:not([hidden]){display:flex}
+#wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#bgblur{position:absolute;inset:-40px;background-position:center;background-size:cover;filter:blur(24px) brightness(.7)}
+#stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+#world{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.2s cubic-bezier(.45,0,.2,1)}
+#world img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#night{position:absolute;inset:0;background:#1d2747;mix-blend-mode:multiply;opacity:0;pointer-events:none;transition:opacity 1s}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:0}
+.pin .lb{background:#fffaf0;border:1.5px solid var(--brown);color:var(--brown);border-radius:8px;padding:2px 8px;font-size:clamp(10px,1.05vw,14px);font-weight:600;white-space:nowrap;box-shadow:0 2px 0 rgba(91,58,44,.25)}
+.pin .dot{width:12px;height:12px;border-radius:50%;background:var(--pink2);border:2px solid #fff;box-shadow:0 0 0 1.5px var(--brown)}
+.pin.now .lb{background:var(--ink);color:#fffaf7;border-color:var(--ink)}
+.pin.now .dot{background:#f59a5e;animation:pulse 1.4s infinite}
+.pin.done .lb::before{content:"✓ ";color:var(--green)}
+.pin.lock{opacity:.8}.pin.lock .lb{background:#f3ecef;border-style:dashed;color:var(--muted)}
+.pin.lock .dot{background:#cbb0c4}
+@keyframes pulse{0%{box-shadow:0 0 0 1.5px var(--brown),0 0 0 0 rgba(245,154,94,.7)}100%{box-shadow:0 0 0 1.5px var(--brown),0 0 0 14px rgba(245,154,94,0)}}
+#me{position:absolute;transform:translate(-50%,4px);transition:left 1.2s ease-in-out,top 1.2s ease-in-out;pointer-events:none;z-index:3}
+#me b{display:grid;place-items:center;width:clamp(26px,2.4vw,34px);height:clamp(26px,2.4vw,34px);border-radius:50% 50% 50% 0;transform:rotate(135deg);background:#8a2f3c;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#me b span{transform:rotate(-135deg);color:#fff;font:700 13px Fraunces,serif}
+/* hud */
+.hud{position:relative;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-bottom:1.5px solid var(--brown);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fffaf0;border:1.5px solid var(--brown);color:var(--brown);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;min-height:36px;white-space:nowrap}
+button.chip:hover{background:var(--yellow)}
+.chip .n{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 6px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.title{text-align:center;line-height:1.15}
+.title small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.title b{font:500 clamp(16px,1.6vw,22px) Fraunces,serif}
+#mission{position:relative;z-index:5;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;padding:8px 12px;background:var(--bg);border-top:1.5px solid var(--brown)}
+#mission .m{flex:1 1 320px;background:#fffaf7;border:1.5px solid var(--brown);border-radius:14px;padding:8px 14px}
+#mission .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#hearts{flex:0 1 250px;background:var(--pink);border:1.5px solid var(--brown);border-radius:14px;padding:8px 14px;font-size:13px}
+.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;flex:1}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink2),#f59a5e);transition:width .6s}
+.hr{display:flex;align-items:center;gap:8px}.hr span{width:84px;font-size:12px}
+/* panels */
+.sheet{position:absolute;z-index:8;background:var(--bg);border:1.5px solid var(--brown);border-radius:16px;box-shadow:0 14px 40px rgba(40,20,30,.35)}
+#card{left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));padding:16px 18px}
+#card h3{margin:0;font:500 24px/1.15 Fraunces,serif}
+#card .kr{font-size:15px;color:var(--muted)}
+#card p{margin:8px 0}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--pink);border:1px solid var(--pink2);margin:2px 4px 2px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dlg{left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100% - 24px));padding:14px 18px;display:flex;gap:14px;align-items:flex-start}
+.face{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--brown);font:500 26px Fraunces,serif;color:var(--brown)}
+#dlg .body{flex:1}
+#dlg .who{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#dlg .txt{font:400 clamp(18px,1.8vw,22px)/1.4 Fraunces,serif;margin:2px 0 6px}
+#dlg .es{font-size:14px;color:var(--muted);margin:0 0 6px}
+.opts{display:grid;gap:6px;margin:6px 0}
+.tin{display:flex;gap:6px;margin:8px 0}.tin input{flex:1;padding:8px 10px;border-radius:8px;border:2px solid var(--sand);font:inherit;font-size:15px;background:var(--cream);color:var(--ink)}.tin input:focus{border-color:var(--pink2);outline:none}
+.opt{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:500}
+.opt:hover{border-color:var(--pink2)}
+.opt.ok{background:var(--greenbg);border-color:var(--green)}.opt.bad{background:var(--redbg);border-color:var(--red)}
+.fb{border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px;margin:4px 0}
+.fb.ok{background:var(--greenbg);color:var(--green)}.fb.bad{background:var(--redbg);color:var(--red)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:46px;padding:6px;border-radius:10px}
+.built{border:1.5px dashed var(--muted)}.bank{background:#fdf5f7}
+.tile{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;min-height:38px;font-weight:600}
+.built .tile{background:var(--peach)}
+.word{display:flex;gap:12px;align-items:center;background:var(--yellow);border:1px solid #f1d77a;border-radius:12px;padding:10px 14px;margin:4px 0}
+.word b{font:500 24px Fraunces,serif}
+#side{top:12px;right:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column}
+#side header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+#side header b{font:500 20px Fraunces,serif}
+#side .sc{overflow:auto;padding:12px 16px;display:grid;gap:8px}
+.bub{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;max-width:90%}
+.bub.me{justify-self:end;background:var(--pink);border-radius:14px 14px 4px 14px}
+.bub small{display:block;font-size:11px;color:var(--muted)}
+.nb{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.nb b{font-weight:600}.nb span{color:var(--muted);text-align:right}
+#scene{position:absolute;inset:0;z-index:6;background-position:center;background-size:cover;opacity:0;transition:opacity .7s;pointer-events:none}
+#scene.on{opacity:1;pointer-events:auto}
+#scene .ch{position:absolute;bottom:-18%;height:108%;opacity:0;transition:opacity .4s,filter .3s,transform .3s;filter:drop-shadow(0 6px 14px rgba(40,20,30,.35));z-index:2}
+#scene .ch.show{opacity:1}#scene .l{left:5%}#scene .r{right:5%}
+#scene .ch.dim{filter:brightness(.6) saturate(.85)}#scene .ch.speak{transform:translateY(-1.2%)}
+.face img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#sceneTint{position:absolute;inset:0;background:#1d2747;mix-blend-mode:multiply;opacity:0;transition:opacity 1s;pointer-events:none;z-index:3}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fffaf7;border-radius:12px;padding:10px 18px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .3s;opacity:0;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+#end{inset:0;margin:auto;width:min(520px,calc(100% - 24px));height:fit-content;padding:26px;text-align:center}
+#end h2{font:400 40px/1.05 Fraunces,serif;margin:4px 0 8px}
+[hidden]{display:none!important}
+#stage:has(#scene.on) #pins,#stage:has(#scene.on) #me{opacity:0;transition:opacity .4s}
+#stage:has(#scene.on) #world img{filter:blur(2.5px) saturate(.95)}
+@media (max-width:700px){#dlg{flex-direction:column}.face{width:44px;height:44px;font-size:18px}#mission .m{padding:6px 10px;font-size:14px}#hearts{display:none}.title{display:none}}
+@media (max-width:760px){
+body.mob #stage{aspect-ratio:auto}
+body.mob #world{right:auto;bottom:auto;touch-action:pan-y}
+body.mob .pin .lb{font-size:12px;padding:2px 7px}
+body.mob .hud{gap:6px;padding:6px 8px;justify-content:center}
+body.mob .hud .grp{gap:6px;justify-content:center}
+body.mob .chip{flex:none}
+body.mob .chip{font-size:13px;padding:3px 10px;min-height:34px}
+body.mob #mission{padding:6px 8px}
+body.mob #mission .m{padding:6px 10px;font-size:14px;line-height:1.35}
+body.mob #card,body.mob #dlg{left:8px;right:8px;bottom:8px;width:auto;transform:none;max-height:58%;overflow:auto;padding:12px 14px}
+body.mob #dlg{flex-direction:row;gap:10px}
+body.mob .face{width:42px;height:42px;font-size:18px}
+body.mob #dlg .txt{font-size:18px}
+body.mob .opt{padding:8px 12px;min-height:42px;font-size:15px}
+body.mob #card h3{font-size:21px}
+body.mob #scene .ch{height:74%;bottom:-6%}
+body.mob #scene .l{left:1%}body.mob #scene .r{right:1%}
+body.mob #side{top:8px;right:8px;left:8px;width:auto;max-height:calc(100% - 16px)}
+body.mob #end{padding:18px}
+body.mob #end h2{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){#world,#me,.door .leaf{transition:none}.pin.now .dot{animation:none}}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="top"><i></i>English class</div>
+  <div class="in">
+    <div>
+      <div class="pen" style="font-size:28px;transform:rotate(-3deg);display:inline-block">New adventure!</div>
+      <h1>The Naples Job</h1>
+      <p>A heist story where <b>you</b> are the main character. You are the best driver in Madrid. An old friend calls you to Naples for one last job: steal the famous Blue Star diamond. But in Naples nobody tells the whole truth… Learn English in every scene. Turn your sound on!</p>
+      <div class="row" style="margin-bottom:16px"><span class="tag">6 episodes</span><span class="tag" style="background:var(--peach);border-color:#f5c29b">Level B1-</span><span class="tag" style="background:var(--yellow);border-color:#f1d77a">About 10 minutes each</span></div>
+      <button class="btn pri" id="openBtn">Open the door</button>
+    </div>
+    <button class="door" id="door" aria-label="Open the door to Naples"><div class="frame"></div><div class="leaf"></div><span class="hint pen">click me</span></button>
+  </div>
+</div>
+
+<div id="game" hidden>
+    <div class="hud">
+      <div class="grp" style="justify-content:flex-start"><button class="chip" id="closeBtn">← Close the door</button><button class="chip" id="nbBtn">Notebook</button><button class="chip" id="sndBtn">Sound on</button></div>
+      <div class="title"><small id="epNum">Episode 1</small><b id="epTitle"></b></div>
+      <div class="grp"><span class="chip" id="wordsChip">Words 0</span><button class="chip" id="wx" title="Tap to change the weather">Naples</button><button class="chip" id="phoneBtn">Phone <span class="n" id="unread" hidden>1</span></button></div>
+    </div>
+  <div id="wrap"><div id="bgblur"></div>
+  <div id="stage">
+    <div id="world"><img src="" alt="Illustrated map of Naples with Vesuvius, the bay, the castle on the sea, the old town, the port and the museum"><div id="night"></div><div id="pins"></div><div id="me"><b><span>H</span></b></div></div>
+    <div id="scene"><div id="sceneTint"></div><img class="ch l" id="chL" src="" alt="Héctor"><img class="ch r" id="chR" alt=""></div>
+    <canvas id="fx"></canvas>
+    <div id="card" class="sheet" hidden></div>
+    <div id="dlg" class="sheet" hidden></div>
+    <div id="side" class="sheet" hidden></div>
+    <div id="end" class="sheet" hidden></div>
+    <div id="toast"></div>
+  </div>
+  </div>
+    <div id="mission"><div class="m"><div class="k">Mission</div><div id="mtext"></div></div><div id="hearts"><div class="k" style="font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Your story</div><div id="meters"></div></div></div>
+</div>
+
+<script>
+{
+const L=(who,text,es,ex)=>({who,text,es,ex});
+const C=(prompt,opts)=>({type:'choice',prompt,opts});
+const G=(prompt,before,after,opts,ans,fb)=>({type:'gap',prompt,before,after,opts,ans,fb});
+const W=(en,es,ex)=>({type:'word',en,es,ex});
+const FX=k=>({type:'sfx',k});
+const ok=(t,fb,heart)=>({t,ok:1,fb,heart});
+const no=(t,fb)=>({t,fb});
+const T=(prompt,context,ans,fb)=>({type:'type',prompt,context,ans,fb});
+const R=(count)=>({type:'review',count:count||6});
+const IF=(heart,min,then,els)=>({type:'cond',heart,min,then:then||[],else:els||[]});
+const CFG={"title": "The Naples Job", "kicker": "New adventure!", "city": "Naples", "level": "B1-", "episodes": 6, "length": "About 10 minutes each", "intro": "A heist story where <b>you</b> are the main character. You are the best driver in Madrid. An old friend calls you to Naples for one last job: steal the famous Blue Star diamond. But in Naples nobody tells the whole truth… Learn English in every scene. Turn your sound on!", "mapAlt": "Illustrated map of Naples with Vesuvius, the bay, the castle on the sea, the old town, the port and the museum", "search": "An interactive story game for learning English at B1 level. The player explores an illustrated map of Naples, meets characters, chooses answers and fills gaps in short dialogues while a heist story unfolds over six episodes. Similar to a visual novel or graded reader.", "initial": "H", "hero": "Héctor", "store": "naplesJob1", "tz": "Europe/Rome", "monthT": [9, 10, 12, 15, 19, 23, 26, 27, 23, 19, 14, 10], "meterTitle": "Your story", "meterIcon": "★", "meters": [{"k": "trust", "n": "Crew trust", "start": 30}, {"k": "heat", "n": "Police heat", "start": 10, "col": "linear-gradient(90deg,#7aa6d8,#3b5b9a)"}]};
+
+CFG.sky=m=>[11,0,1].includes(m)?{clear:45,cloudy:30,rain:25,snow:0}:[5,6,7].includes(m)?{clear:75,cloudy:20,rain:5,snow:0}:{clear:55,cloudy:28,rain:17,snow:0};
+
+const EPISODES=[
+ {title:'An Old Friend',img:'salvatore',teaser:'Don Salvatore wants the Blue Star diamond. Why does a rich man need a thief?',
+  missions:[{p:'hotel',k:'n1a',m:'Check in at Hotel Partenope and call your old friend Nico.'},{p:'pizzeria',k:'n1b',m:'Nico is waiting at Pizzeria Zia Rosa. Order dinner in English!'},{p:'market',k:'n1c',m:'Find the safecracker. Nico says she works in the old-town market.'},{p:'villa',k:'n1d',m:'A black car takes you to Don Salvatore’s villa. Be polite!'}]},
+ {title:'The Plan',img:null,teaser:'A police inspector knows your name. How?',
+  missions:[{p:'museum',k:'n2a',m:'Visit the Royal Museum like a tourist. Look at everything!'},{p:'port',k:'n2b',m:'Find a fast car at the port. You need the perfect getaway car.'},{p:'castle',k:'n2c',m:'Someone wants to meet you at the castle by the sea…'},{p:'pizzeria',k:'n2d',m:'The crew is meeting at Zia Rosa’s. Make the plan!'}]},
+ {title:'The Practice',img:'carla',teaser:'Nico has a secret. Carla saw it.',
+  missions:[{p:'market',k:'n3a',m:'Practise the escape route through the narrow streets.'},{p:'hotel',k:'n3b',m:'Somebody searched your hotel room!'},{p:'museum',k:'n3c',m:'Go back to the museum with Carla. Check the alarm.'},{p:'port',k:'n3d',m:'Follow Nico to the port at night. Who is he meeting?'}]},
+ {title:'The Night of the Festival',img:'nico',teaser:'The diamond in your bag is fake. Who has the real one?',
+  missions:[{p:'pizzeria',k:'n4a',m:'The last dinner before the job. Check everything!'},{p:'museum',k:'n4b',m:'Festival night. Wait in the car outside the museum.'},{p:'market',k:'n4c',m:'Escape through the old town!'},{p:'hotel',k:'n4d',m:'Hide at the hotel and look at the diamond.'}]},
+ {title:'The Double Cross',img:'salvatore',teaser:'Don Salvatore planned everything. Now it’s your turn to plan.',
+  missions:[{p:'villa',k:'n5a',m:'Go to the villa. Ask Don Salvatore for your money.'},{p:'police',k:'n5b',m:'You are arrested! Talk to Inspector Greco.'},{p:'pizzeria',k:'n5c',m:'Zia Rosa knows something about the Don.'},{p:'castle',k:'n5d',m:'Make a new plan with the crew at the castle.'}]},
+ {title:'The Last Ride',img:null,teaser:'The end. Thank you for playing The Naples Job!',
+  missions:[{p:'villa',k:'n6a',m:'The Don’s party. Get inside!'},{p:'port',k:'n6b',m:'The Don is escaping by boat. Drive!'},{p:'police',k:'n6c',m:'Tell Inspector Greco everything.'},{p:'castle',k:'n6d',m:'Sunset at the castle. One last choice…'}]}
+];
+
+const B=(prompt,opts)=>({type:'branch',prompt,dec:1,opts});
+const D=(t,set,note,then,heart)=>({t,set,note,then:then||[],heart:heart||null});
+const SCENES={
+/* ---------- EPISODE 1 ---------- */
+n1a:[
+ L('narr','Naples. It’s {T} degrees{W}. You can see Vesuvius from the taxi window.','Nápoles. Hace {T} grados{WE}. Ves el Vesubio desde la ventana del taxi.'),
+ L('recep','Buonasera! Welcome to Hotel Partenope. Do you have a reservation?','¡Buenas tardes! Bienvenido al Hotel Partenope. ¿Tiene una reserva?'),
+ C('Answer the receptionist.',[ok('Yes, I have a reservation for five nights. My name is Héctor.','Perfect! He gives you a key with a big brass number.'),no('Yes, I have reservation for five night.','Almost! "a reservation" and "five nights" (plural).'),no('Yes, I am reservation.','Not quite. Say "I have a reservation".')]),
+ W('reservation','reserva','I have a reservation for two nights.'),
+ L('recep','Room 21, on the second floor. Breakfast is from seven to ten.','Habitación 21, en la segunda planta. El desayuno es de siete a diez.'),
+ G('Ask about breakfast.','What time','breakfast?',['is','are','does'],'is','One thing → "is". What time is breakfast?'),
+ L('narr','In your room you open the window. The sea, the boats, the noise of scooters. Your phone rings.','En tu habitación abres la ventana. El mar, los barcos, el ruido de las motos. Suena tu móvil.'),
+ FX('phone'),
+ L('nico','Héctor! My friend! You came! Twenty years and you are still the best driver in Madrid?','¡Héctor! ¡Amigo! ¡Has venido! ¿Veinte años y sigues siendo el mejor conductor de Madrid?'),
+ C('Answer Nico.',[ok('Nico! It’s great to hear from you. Why did you call me?','Good question… Nico laughs.',['trust',5]),no('Nico! Why you called me?','Questions in the past need "did": Why did you call me?'),no('Nico! Why do you called me?','Past question: did + base verb. Why did you call me?')]),
+ L('nico','Not on the phone. Come to Pizzeria Zia Rosa tonight. And Héctor… don’t tell anybody you’re here.','Por teléfono no. Ven a la Pizzería Zia Rosa esta noche. Y Héctor… no le digas a nadie que estás aquí.')
+],
+n1b:[
+ L('narr','Pizzeria Zia Rosa: red tables, a wood oven and a lot of noise.','Pizzería Zia Rosa: mesas rojas, un horno de leña y mucho ruido.'),
+ L('rosa','Sit down, sit down! You’re Nico’s friend from Spain, yes? You look hungry!','¡Siéntate, siéntate! Eres el amigo de Nico de España, ¿no? ¡Pareces hambriento!'),
+ {type:'order',prompt:'Put the words in order to order your pizza.',words:['Could','I','have','a','margherita,','please?'],fb:'Very polite! "Could I have…, please?"'},
+ W('wood oven','horno de leña','The best pizza is cooked in a wood oven.'),
+ L('rosa','And to drink?','¿Y para beber?'),
+ C('Order a drink.',[ok('I’d like a glass of water, please.','Rosa smiles. "Water! A serious man."'),no('I like a glass of water.','"I like" = me gusta. To order: "I’d like…"'),no('Give me water.','A bit rude! Try "I’d like…, please."')]),
+ L('nico','Héctor! Look at you! A little older, a little greyer… but the same eyes.','¡Héctor! ¡Mírate! Un poco más mayor, un poco más canoso… pero los mismos ojos.'),
+ L('nico','Listen. There is a job. A big job. One night’s work, and you’ll never need to work again.','Escucha. Hay un trabajo. Un trabajo grande. Una noche de trabajo y no tendrás que volver a trabajar.'),
+ C('What do you say?',[ok('I stopped that life a long time ago, Nico.','Nico nods. "I know. That’s why you’re perfect."',['trust',5]),ok('How much money are we talking about?','Nico smiles. "Now you’re talking."',['trust',10]),no('I am stopping that life many years ago.','Finished past: "I stopped".')]),
+ G('Complete Nico’s sentence.','The diamond is','than anything in Naples.',['more expensive','expensiver','most expensive'],'more expensive','Long adjectives: more + adjective + than.'),
+ L('nico','It’s called the Blue Star. It’s in the Royal Museum. And tomorrow you’re going to meet the rest of the crew.','Se llama la Estrella Azul. Está en el Museo Real. Y mañana vas a conocer al resto del equipo.'),
+ W('crew','equipo (de un golpe, de un barco)','The crew is meeting at eight.')
+],
+n1c:[
+ L('narr','The old-town market. Fish, lemons, coffee, and people shouting prices.','El mercado del casco antiguo. Pescado, limones, café y gente gritando precios.'),
+ L('seller','Lemons from Sorrento! Big as your head! Two euros a kilo!','¡Limones de Sorrento! ¡Grandes como tu cabeza! ¡Dos euros el kilo!'),
+ C('Ask for directions.',[ok('Excuse me, where is the clock shop?','Good! He points to a small door with a hundred clocks.'),no('Excuse me, where the clock shop is?','Question order: where is the clock shop?')]),
+ W('clock','reloj (de pared)','The old clock stopped at midnight.'),
+ L('narr','Inside the shop, a woman with red hair is opening an old safe… with her ears.','Dentro de la tienda, una mujer pelirroja está abriendo una caja fuerte antigua… con las orejas.'),
+ L('carla','Shh. Don’t talk. Click… click… click. Open. Who are you?','Chis. No hables. Clic… clic… clic. Abierta. ¿Quién eres?'),
+ C('Introduce yourself.',[ok('I’m Héctor, Nico’s friend. I’m the driver.','She looks at you for a long time.'),no('I Héctor, friend of Nico.','Don’t forget the verb: I’m Héctor. I’m Nico’s friend.')]),
+ L('carla','Carla. I open safes. I never fail. And I don’t trust Nico.','Carla. Abro cajas fuertes. Nunca fallo. Y no me fío de Nico.'),
+ G('Complete.','How long','you been a safecracker?',['have','has','did'],'have','Present perfect question: How long have you been…?'),
+ L('carla','Since I was fifteen. My grandfather taught me. He was the best in Naples.','Desde los quince. Me enseñó mi abuelo. Era el mejor de Nápoles.'),
+ W('safe','caja fuerte','The money is in the safe.'),
+ W('trust','confiar en','I trust you. Do you trust me?')
+],
+n1d:[
+ L('narr','A black car takes you up the hill. A white villa, cypress trees, a pool… and men in dark suits.','Un coche negro te lleva colina arriba. Una villa blanca, cipreses, una piscina… y hombres de traje oscuro.'),
+ L('salvatore','Ah, the famous driver from Madrid. Sit, please. Coffee? In this house we always offer coffee.','Ah, el famoso conductor de Madrid. Siéntese, por favor. ¿Café? En esta casa siempre ofrecemos café.'),
+ C('Answer Don Salvatore politely.',[ok('Yes, please. Thank you, Don Salvatore.','He smiles slowly.',['trust',5]),ok('No. Tell me about the job.','Correct English, but the men in suits look at you. Careful!',['heat',5]),no('Yes, please. Thank you very much for the coffee is good.','Keep it simple: "Yes, please. Thank you."')]),
+ L('salvatore','The Blue Star was my family’s diamond. It was taken from my grandfather in 1946. Now it is in the museum. I want it back.','La Estrella Azul era el diamante de mi familia. Se lo quitaron a mi abuelo en 1946. Ahora está en el museo. Lo quiero de vuelta.'),
+ G('Complete the sentence.','The diamond','from his grandfather in 1946.',['was taken','took','was take'],'was taken','Passive past: was/were + past participle. take → taken.'),
+ L('salvatore','On Saturday night there is a festival. Everybody will be in the streets. That is your night.','El sábado por la noche hay una fiesta. Todo el mundo estará en la calle. Esa es vuestra noche.'),
+ C('Ask about the money.',[ok('How much will you pay us?','"Two million euros. For the crew."',['trust',5]),no('How much you will pay us?','Question order: How much will you pay…?')]),
+ W('diamond','diamante','The diamond shines in the light.'),
+ B('Why do you take the job?',[
+  D('I’ll do it. For the money.',{f_money:1},'Don Salvatore will remember that.',[L('salvatore','A practical man. I like practical men.','Un hombre práctico. Me gustan los hombres prácticos.')]),
+  D('I’ll do it. But only because Nico asked me.',{f_money:0},'Nico will remember that.',[L('salvatore','Friendship… How beautiful. And how dangerous.','La amistad… Qué bonito. Y qué peligroso.')],['trust',5])
+ ]),
+ L('narr','When you leave, you see a cat on the wall. And under the trees, a woman in a grey coat takes a photo of you.','Al salir, ves un gato en el muro. Y bajo los árboles, una mujer con abrigo gris te hace una foto.'),
+ FX('twist'),
+ R(5)
+],
+/* ---------- EPISODE 2 ---------- */
+n2a:[
+ L('narr','The Royal Museum. Marble floors, gold frames and very quiet tourists.','El Museo Real. Suelos de mármol, marcos dorados y turistas muy callados.'),
+ L('guard','The Blue Star is in Room 7. Please don’t touch the glass.','La Estrella Azul está en la sala 7. Por favor, no toque el cristal.'),
+ C('Ask the guard a question.',[ok('What time does the museum close?','"At seven. But on Saturday, at midnight, for the festival."'),no('What time closes the museum?','Present simple question: What time does the museum close?')]),
+ L('narr','You count: two cameras, one guard, one door to the garden. You write everything in your notebook.','Cuentas: dos cámaras, un vigilante, una puerta al jardín. Lo apuntas todo en tu libreta.'),
+ G('Complete.','You','write down everything. It’s important!',['must','mustn’t','don’t have to'],'must','Must = es necesario.'),
+ G('Complete the rule.','Visitors','touch the diamond.',['mustn’t','don’t have to','must'],'mustn’t','Mustn’t = está prohibido.'),
+ W('alarm','alarma','The alarm rings when you open the door.'),
+ W('guard','vigilante','The guard walks around every ten minutes.'),
+ T('Type: How do you say "vigilante" in English?','One word.','guard|security guard','Yes! A guard.')
+],
+n2b:[
+ L('narr','The port. Big ships, small boats, and a garage that smells of oil.','El puerto. Barcos grandes, barcas pequeñas y un taller que huele a aceite.'),
+ L('mech','You want a car? I have a fast one, an old one and a cheap one. Which do you want?','¿Quieres un coche? Tengo uno rápido, uno viejo y uno barato. ¿Cuál quieres?'),
+ C('Choose your car.',[ok('I need the fastest car, but it must be small for the old streets.','Smart! He shows you a little red car with a very big engine.',['trust',5]),no('I need the most fast car.','"Fast" is short: the fastest.'),no('I need the faster car of all.','Superlative: the fastest.')]),
+ G('Compare.','The red car is','than the black one.',['smaller','more small','smallest'],'smaller','Short adjectives + -er: smaller than.'),
+ W('getaway car','coche para la huida','The getaway car is waiting at the corner.'),
+ L('mech','Do you want to try it?','¿Quieres probarlo?'),
+ C('Answer him.',[ok('Yes! I’d love to try it.','You drive around the port. The engine sings.'),no('Yes! I love try it.','"I’d love to try it."')])
+],
+n2c:[
+ L('narr','The castle by the sea. The waves hit the old stones. The woman in the grey coat is waiting.','El castillo junto al mar. Las olas golpean las piedras viejas. La mujer del abrigo gris está esperando.'),
+ L('greco','Inspector Lucia Greco, Naples police. You are Héctor, from Madrid. A driver. A very good driver, I think.','Inspectora Lucia Greco, policía de Nápoles. Usted es Héctor, de Madrid. Conductor. Un conductor muy bueno, creo.'),
+ FX('twist'),
+ C('Stay calm!',[ok('I’m just on holiday, Inspector. I love Italian food.','She doesn’t believe you… but she smiles.',['heat',-5]),ok('I don’t have to talk to you.','True… but now she is very interested in you.',['heat',10]),no('I am just in holidays.','We say "on holiday".')]),
+ L('greco','Don Salvatore has a lot of friends. Be careful who you trust in Naples.','Don Salvatore tiene muchos amigos. Tenga cuidado de en quién confía en Nápoles.'),
+ B('Do you tell Inspector Greco about the job?',[
+  D('Inspector… Don Salvatore asked me to steal something.',{f_greco:1},'Inspector Greco will remember that.',[L('greco','Interesting. Do the job, Héctor. And call me if something strange happens.','Interesante. Haga el trabajo, Héctor. Y llámeme si pasa algo raro.'),L('narr','She gives you a card with her phone number. You hide it in your shoe.','Te da una tarjeta con su número. La escondes en el zapato.')],['heat',-10]),
+  D('I’m just a tourist, Inspector. I love old castles.',{f_greco:0},'Inspector Greco will remember that.',[L('greco','A tourist. Of course. Enjoy your holiday… while you can.','Un turista. Claro. Disfrute de sus vacaciones… mientras pueda.')],['heat',10])
+ ]),
+ G('Complete.','You','be careful in Naples.',['should','shouldn’t','don’t'],'should','Should = advice (consejo).'),
+ W('inspector','inspector/a de policía','The inspector asked a lot of questions.'),
+ W('careful','cuidadoso, con cuidado','Be careful! The floor is wet.')
+],
+n2d:[
+ L('rosa','Pizza, wine and a plan. That’s how we do things in Naples!','Pizza, vino y un plan. ¡Así hacemos las cosas en Nápoles!'),
+ L('nico','OK, crew. Saturday, eleven o’clock. Carla is going to open the case. I’m going to stop the cameras. Héctor…','Bueno, equipo. Sábado, a las once. Carla va a abrir la vitrina. Yo voy a parar las cámaras. Héctor…'),
+ C('Tell them your part of the plan.',[ok('I’m going to wait in the car with the engine on.','Perfect plan! Carla nods.',['trust',10]),no('I going to wait in the car.','Don’t forget "am": I’m going to wait.'),no('I will to wait in the car.','No "to" after will: I will wait.')]),
+ G('Complete Carla’s question.','What','we do if the alarm rings?',['will','are','do'],'will','Future question: What will we do if…?'),
+ L('nico','If the alarm rings, we run to the car. Simple!','Si suena la alarma, corremos al coche. ¡Sencillo!'),
+ G('Complete the rule.','If the police come, we','go to the port.',['will','would','are'],'will','First conditional: If + present, … will + verb.'),
+ L('narr','Your phone buzzes. A message from an unknown number.','Tu móvil vibra. Un mensaje de un número desconocido.'),
+ {type:'msg',from:'greco',text:'Enjoy your pizza, Héctor. — L.G.',es:'Que disfrute de su pizza, Héctor. — L.G.',reply:[{t:'Thank you, Inspector. It’s delicious.',ok:1},{t:'Thank you, it is deliciously.'}]},
+ FX('twist'),
+ W('plan','plan, planear','What’s the plan for tonight?'),
+ R(5)
+],
+/* ---------- EPISODE 3 ---------- */
+n3a:[
+ L('narr','Early morning. The narrow streets are empty. Time to practise the escape route.','Primera hora de la mañana. Las calles estrechas están vacías. Hora de practicar la ruta de huida.'),
+ L('carla','Left at the church, right at the fish shop, under the washing lines and down to the sea. Can you do it in three minutes?','A la izquierda en la iglesia, a la derecha en la pescadería, por debajo de la ropa tendida y bajando hasta el mar. ¿Puedes hacerlo en tres minutos?'),
+ {type:'order',prompt:'Repeat the route in order.',words:['Turn','left','at','the','church.'],fb:'Great directions!'},
+ C('You did it in two minutes and forty seconds! What does Carla say?',[ok('You drive better than anyone I know!','Correct! Better = comparative of "well".',['trust',5]),no('You drive more good than anyone.','Comparative of good/well: better.'),no('You drive gooder than anyone.','Irregular: good → better.')]),
+ W('narrow','estrecho','The streets in the old town are very narrow.'),
+ W('washing line','cuerda de tender','There are washing lines between the houses.'),
+ L('carla','Héctor… yesterday I saw Nico with a man from the Don’s villa. They were laughing. Nico was holding an envelope.','Héctor… ayer vi a Nico con un hombre de la villa del Don. Se estaban riendo. Nico tenía un sobre en la mano.'),
+ G('Complete.','Nico','an envelope when Carla saw him.',['was holding','held','is holding'],'was holding','Past continuous: an action in progress (was + -ing).')
+],
+n3b:[
+ L('narr','You open your door. Your bag is on the floor. Your clothes are everywhere.','Abres la puerta. Tu bolsa está en el suelo. Tu ropa está por todas partes.'),
+ FX('crash'),
+ C('What do you think?',[ok('Somebody has searched my room!','Yes. Present perfect: a past action with a result now.'),no('Somebody searched my room yesterday morning at ten.','We don’t know when! Use "has searched".'),no('Somebody have searched my room.','Somebody → has.')]),
+ L('recep','Signore! A man came here this morning. He said he was your cousin.','¡Señor! Un hombre vino esta mañana. Dijo que era su primo.'),
+ C('Ask the receptionist.',[ok('What did he look like?','"Tall, with a grey moustache and a white hat."'),no('How did he look like?','We say "What did he look like?"')]),
+ L('narr','A grey moustache and a white hat… That sounds like one of Don Salvatore’s men.','Un bigote gris y un sombrero blanco… Eso suena a uno de los hombres de Don Salvatore.'),
+ G('Make a deduction.','The man','be one of the Don’s men. I’m sure!',['must','can’t','mustn’t'],'must','Must = I’m sure it’s true.'),
+ G('Make another deduction.','He','be my cousin. I don’t have a cousin in Naples!',['can’t','must','might'],'can’t','Can’t = I’m sure it’s NOT true.'),
+ W('moustache','bigote','He has a big grey moustache.')
+],
+n3c:[
+ L('narr','Back at the museum, with Carla. She pretends to be a student. You pretend to be her father.','De vuelta en el museo, con Carla. Ella finge ser estudiante. Tú finges ser su padre.'),
+ L('carla','Look at the case. That alarm is new. It wasn’t there on Tuesday.','Mira la vitrina. Esa alarma es nueva. No estaba el martes.'),
+ G('Complete.','The alarm','installed yesterday.',['was','is','were'],'was','Passive past: The alarm was installed.'),
+ C('Ask Carla.',[ok('Can you open it?','"Of course. But I need ten minutes, not five."'),no('Can you to open it?','No "to" after can.')]),
+ L('guard','Excuse me, sir. Your daughter is very interested in our security…','Disculpe, señor. Su hija está muy interesada en nuestra seguridad…'),
+ C('Quick! Say something!',[ok('She’s studying to be an engineer. She loves machines.','The guard smiles. "Ah, the young people!"',['heat',-5]),ok('Mind your own business.','Correct English… but the guard writes something in his notebook.',['heat',10]),no('She studies to be engineer.','We say "to be an engineer".')]),
+ W('security','seguridad','Security at the museum is very good.')
+],
+n3d:[
+ L('narr','Night at the port. You follow Nico. He’s walking fast and looking behind him.','Noche en el puerto. Sigues a Nico. Camina rápido y mira hacia atrás.'),
+ {type:'weather',k:'rain'},
+ L('narr','Nico gets into a white boat. A man gives him a box. Then Nico gives the man the plans of the museum.','Nico sube a un barco blanco. Un hombre le da una caja. Luego Nico le da al hombre los planos del museo.'),
+ FX('twist'),
+ C('What do you think?',[ok('Nico might be working for the Don… or for someone else.','Good. Might = maybe.'),no('Nico might works for the Don.','After might, base verb: might work / might be working.')]),
+ L('nico','Héctor?! What are you doing here?','¿¡Héctor?! ¿Qué haces aquí?'),
+ C('Answer Nico.',[ok('I could ask you the same question.','Nico looks at the floor.',['trust',-5]),ok('I was walking. I couldn’t sleep.','He doesn’t believe you, but he smiles.',['trust',5]),no('I am walk. I can’t sleeping.','Past: I was walking. I couldn’t sleep.')]),
+ L('nico','Trust me, amico. On Saturday, everything will be fine.','Confía en mí, amigo. El sábado, todo irá bien.'),
+ L('narr','The next morning, Carla calls you. "Where was Nico last night? He didn’t answer his phone."','A la mañana siguiente, Carla te llama. "¿Dónde estaba Nico anoche? No contestaba al teléfono."'),
+ B('Do you tell Carla what you saw?',[
+  D('I followed him to the port. He gave the museum plans to one of the Don’s men.',{f_secret:0},'Carla will remember that.',[L('carla','I knew it! Thank you for telling me, Héctor. From now on, we watch him together.','¡Lo sabía! Gracias por decírmelo, Héctor. A partir de ahora, lo vigilamos juntos.')],['trust',5]),
+  D('I don’t know. He was sleeping, I think.',{f_secret:1},'Carla will remember that.',[L('carla','Hm. OK… If you say so.','Mm. Vale… Si tú lo dices.'),L('narr','You keep Nico’s secret. You hope it’s the right choice.','Guardas el secreto de Nico. Esperas que sea lo correcto.')])
+ ]),
+ W('boat','barco, barca','The boat leaves at midnight.'),
+ R(5)
+],
+/* ---------- EPISODE 4 ---------- */
+n4a:[
+ L('rosa','Eat! Nobody steals a diamond on an empty stomach!','¡Comed! ¡Nadie roba un diamante con el estómago vacío!'),
+ L('carla','Héctor, I have a bad feeling about tonight.','Héctor, tengo un mal presentimiento sobre esta noche.'),
+ C('Talk to Carla.',[ok('Me too. Let’s be careful. If something goes wrong, call me.','She holds your hand for one second. "Thank you."',['trust',10]),no('Me too. If something will go wrong, call me.','First conditional: If something goes wrong…')]),
+ G('Check the list.','Have you','the tools?',['packed','pack','packing'],'packed','Present perfect: have + past participle.'),
+ G('Nico answers.','Yes, I’ve','packed them. Everything is ready.',['already','yet','ever'],'already','Already = ya (in positive sentences).'),
+ W('tools','herramientas','Carla keeps her tools in a small bag.'),
+ W('bad feeling','mal presentimiento','I have a bad feeling about this.')
+],
+n4b:[
+ L('narr','Saturday, eleven at night. Music, fireworks and thousands of people in the streets. You wait in the little red car.','Sábado, once de la noche. Música, fuegos artificiales y miles de personas en la calle. Esperas en el pequeño coche rojo.'),
+ FX('step'),
+ L('narr','Ten minutes… Twelve minutes… Fifteen. Then the museum lights go off.','Diez minutos… Doce minutos… Quince. Entonces se apagan las luces del museo.'),
+ L('carla','Héctor! We have it! Start the car!','¡Héctor! ¡Lo tenemos! ¡Arranca el coche!'),
+ FX('crash'),
+ L('narr','An alarm! Carla and Nico run out of the garden door. Nico has a small black bag.','¡Una alarma! Carla y Nico salen corriendo por la puerta del jardín. Nico lleva una bolsa negra pequeña.'),
+ G('What was happening?','When the alarm rang, Carla and Nico','out of the museum.',['were running','ran','are running'],'were running','Past continuous for the action in progress.'),
+ C('Shout to them!',[ok('Get in! Quickly!','They jump into the car.',['trust',5]),no('Go in the car quick!','Say "Get in! Quickly!"')]),
+ W('fireworks','fuegos artificiales','There are fireworks at midnight.')
+],
+n4c:[
+ L('narr','Police cars behind you! Sirens everywhere. Left at the church, right at the fish shop…','¡Coches de policía detrás! Sirenas por todas partes. Izquierda en la iglesia, derecha en la pescadería…'),
+ C('A police car is blocking the street! What do you do?',[ok('I’m going to turn into the market street.','Brilliant! You drive between the fruit stalls.',['heat',-5]),ok('I’ll drive faster and hope!','You pass… but the police see your number plate.',['heat',15]),no('I going to turn.','Don’t forget "am": I’m going to turn.')]),
+ FX('crash'),
+ L('seller','My lemons! Mamma mia! My lemons!','¡Mis limones! ¡Mamma mia! ¡Mis limones!'),
+ G('What happened?','A lot of lemons','dropped on the street.',['were','was','are'],'were','Passive past, plural: were + past participle.'),
+ L('nico','Ha ha! You are crazy, Héctor! The best driver in the world!','¡Ja, ja! ¡Estás loco, Héctor! ¡El mejor conductor del mundo!'),
+ W('siren','sirena','I can hear a siren.'),
+ W('number plate','matrícula','The police wrote down the number plate.')
+],
+n4d:[
+ L('narr','Room 21. Curtains closed. Nico opens the black bag. The Blue Star shines on the bed.','Habitación 21. Cortinas cerradas. Nico abre la bolsa negra. La Estrella Azul brilla sobre la cama.'),
+ L('carla','Wait. Something is wrong. Give me that.','Espera. Algo va mal. Dame eso.'),
+ L('narr','Carla looks at the diamond with a small glass. She puts it on the window. Then she scratches the glass with it. Nothing happens.','Carla mira el diamante con una lupa. Lo pone en la ventana. Luego raya el cristal con él. No pasa nada.'),
+ FX('twist'),
+ L('carla','It’s fake. A real diamond cuts glass. This is just… glass.','Es falso. Un diamante de verdad corta el cristal. Esto es solo… cristal.'),
+ C('Make a deduction.',[ok('Somebody must have changed it before tonight.','Yes. Must have + past participle = I’m sure it happened.'),no('Somebody must change it before tonight.','For the past: must have changed.')]),
+ G('Complete.','It','be the real diamond. It can’t cut glass!',['can’t','must','might'],'can’t','Can’t = impossible.'),
+ L('nico','Don Salvatore… He knew. He planned everything.','Don Salvatore… Lo sabía. Lo planeó todo.'),
+ W('fake','falso','This watch is fake. It isn’t a real Rolex.'),
+ R(5)
+],
+/* ---------- EPISODE 5 ---------- */
+n5a:[
+ L('salvatore','Ah, my brave crew. You have my diamond?','Ah, mi valiente equipo. ¿Tenéis mi diamante?'),
+ C('Talk to the Don.',[ok('This diamond is fake. Where is the real one?','The Don laughs a cold laugh.'),no('This diamond is false. Where is the true one?','For copies we say "fake"; for the original we say "real".')]),
+ L('salvatore','The real one? It was sold last month… by me. The museum had a copy. Now the police will look for you, and my insurance will pay me ten million.','¿El verdadero? Lo vendí el mes pasado… yo. El museo tenía una copia. Ahora la policía os buscará y mi seguro me pagará diez millones.'),
+ FX('twist'),
+ G('Complete.','The real diamond','sold last month.',['was','is','has'],'was','Passive past: was sold.'),
+ L('nico','I’m sorry, Héctor. He paid me to bring you. I didn’t know about the fake. I swear.','Lo siento, Héctor. Me pagó para traerte. No sabía lo de la copia. Lo juro.'),
+ C('What do you say to Nico?',[ok('I’m angry, Nico. But we are still a crew.','Nico can’t look at you, but he says "Thank you."',['trust',10]),ok('You are not my friend anymore.','Nico looks very sad.',['trust',-15]),no('I am angry with you since twenty years.','Keep it simple: "I’m angry, Nico."')]),
+ FX('heels'),
+ IF('f_secret',1,[L('carla','Wait… Héctor, you saw Nico at the port, didn’t you? You knew, and you didn’t tell me!','Espera… Héctor, viste a Nico en el puerto, ¿verdad? ¡Lo sabías y no me lo dijiste!'),L('carla','We’ll talk about this later. If there is a later.','Ya hablaremos de esto. Si hay un después.')],[L('carla','You were right about Nico, Héctor. You told me, and I didn’t want to believe it.','Tenías razón sobre Nico, Héctor. Me lo dijiste y no quise creerlo.')]),
+ B('Do you forgive Nico?',[
+  D('Everybody makes mistakes. You’re still my friend.',{f_forgive:1},'Nico will remember that.',[L('nico','Grazie, Héctor. I won’t fail you again. Never.','Gracias, Héctor. No te volveré a fallar. Nunca.')],['trust',10]),
+  D('Twenty years of friendship, Nico. And you sold me for an envelope.',{f_forgive:0},'Nico will remember that.',[L('nico','I understand. But I’ll show you who I really am. You’ll see.','Lo entiendo. Pero te demostraré quién soy de verdad. Ya verás.')],['trust',-10])
+ ]),
+ L('narr','Sirens. Blue lights in the garden. The Don smiles and walks away.','Sirenas. Luces azules en el jardín. El Don sonríe y se va.'),
+ W('insurance','seguro (de una compañía)','The insurance will pay for the car.')
+],
+n5b:[
+ L('narr','Naples police station. A small room, a table, two chairs and a very old coffee machine.','Comisaría de Nápoles. Una sala pequeña, una mesa, dos sillas y una máquina de café muy vieja.'),
+ L('greco','So, Héctor. You were in a red car, at eleven, next to the Royal Museum. Lemons everywhere. Explain.','Bueno, Héctor. Estaba en un coche rojo, a las once, al lado del Museo Real. Limones por todas partes. Explíquese.'),
+ IF('f_greco',1,[L('greco','But you told me the truth at the castle. That’s why you are in this room… and not in a cell.','Pero me dijo la verdad en el castillo. Por eso está en esta sala… y no en una celda.')],[L('greco','At the castle you were “just a tourist”. Tourists don’t drive like that, Héctor.','En el castillo era “solo un turista”. Los turistas no conducen así, Héctor.')]),
+ C('Tell the truth?',[ok('OK, Inspector. I’ll tell you everything. The Don used us.','Greco closes her notebook. "Now we can talk."',['heat',-15]),ok('I was driving around. I like the festival.','She doesn’t believe you.',['heat',10]),no('I will telling you everything.','After will: base verb. I’ll tell you…')]),
+ L('greco','I’ve been watching Don Salvatore for five years. I need proof. If you help me, I can help you.','Llevo cinco años vigilando a Don Salvatore. Necesito pruebas. Si me ayuda, yo puedo ayudarle.'),
+ G('Complete.','If you help me, I','help you.',['will','would','am'],'will','First conditional.'),
+ C('Answer her.',[ok('What do you want me to do?','"Get his phone. Tomorrow he’s having a big party."'),no('What do you want that I do?','In English: What do you want me to do?')]),
+ W('proof','prueba(s)','The police need proof.'),
+ T('Type the past participle of "sell".','The diamond was ___.','sold','sell → sold → sold')
+],
+n5c:[
+ L('rosa','Sit. Eat. Then listen. I know the Don for forty years. I was his cook.','Siéntate. Come. Y luego escucha. Conozco al Don desde hace cuarenta años. Era su cocinera.'),
+ C('Correct Rosa kindly.',[ok('You mean you’ve known him for forty years?','Rosa laughs. "Yes, teacher!"'),no('You mean you know him since forty years?','For + period → present perfect: I’ve known him for…')]),
+ L('rosa','Every year he has a party on his birthday. Tomorrow. His phone stays in the kitchen, in the bread box. He doesn’t trust his own men.','Cada año da una fiesta por su cumpleaños. Mañana. Su móvil se queda en la cocina, en la panera. No se fía de sus propios hombres.'),
+ G('Complete.','The Don’s phone','kept in the bread box.',['is','are','be'],'is','Passive present: is + past participle.'),
+ L('rosa','And I am cooking for the party. I need two waiters… Can you carry plates?','Y yo cocino para la fiesta. Necesito dos camareros… ¿Sabéis llevar platos?'),
+ C('Answer Rosa.',[ok('I can carry anything! I’m a driver, not a waiter… but I can learn.','"Perfect! Wear a white shirt."',['trust',5]),no('I can to carry plates.','No "to" after can.')]),
+ W('waiter','camarero','The waiter brought the plates.')
+],
+n5d:[
+ L('narr','The castle by the sea. Sunset. The crew is together again: Carla, Nico and you.','El castillo junto al mar. Atardecer. El equipo está junto otra vez: Carla, Nico y tú.'),
+ L('carla','So: Héctor and I are going to be waiters. Nico?','Entonces: Héctor y yo vamos a ser camareros. ¿Nico?'),
+ L('nico','I’m going to talk to the Don. I’ll keep him busy. He still thinks I’m on his side.','Yo voy a hablar con el Don. Lo mantendré ocupado. Todavía cree que estoy de su lado.'),
+ IF('trust',55,[L('carla','I didn’t trust you before, Nico. Now I do. Héctor helped me see it.','Antes no me fiaba de ti, Nico. Ahora sí. Héctor me ayudó a verlo.')],[L('carla','I still don’t trust you, Nico. But I trust Héctor.','Sigo sin fiarme de ti, Nico. Pero me fío de Héctor.')]),
+ {type:'order',prompt:'Say the plan in order.',words:['We’re','going','to','find','his','phone.'],fb:'That’s the plan!'},
+ G('Complete.','We must','careful. His men are everywhere.',['be','being','to be'],'be','After must: base verb.'),
+ W('on someone’s side','de parte de alguien','Don’t worry, I’m on your side.'),
+ R(5)
+],
+/* ---------- EPISODE 6 ---------- */
+n6a:[
+ L('narr','The Don’s birthday party. Music, lights by the pool, a cake with seventy candles.','La fiesta de cumpleaños del Don. Música, luces junto a la piscina, una tarta con setenta velas.'),
+ L('rosa','Héctor! Take these plates to the terrace. Carla, the kitchen!','¡Héctor! Lleva estos platos a la terraza. Carla, ¡a la cocina!'),
+ C('A guest asks for a drink. Answer like a waiter.',[ok('Of course, sir. Would you like red or white wine?','Very professional!'),no('Of course. You want red or white?','Polite question: Would you like…?')]),
+ L('narr','Carla comes back. She shows you the phone. She did it! Then a man with a grey moustache sees her.','Carla vuelve. Te enseña el móvil. ¡Lo ha conseguido! Entonces un hombre con bigote gris la ve.'),
+ FX('twist'),
+ L('salvatore','Stop them! They’re thieves!','¡Paradlos! ¡Son ladrones!'),
+ G('What happened?','Carla was','by the Don’s man.',['seen','saw','see'],'seen','Passive past: was + past participle. see → seen.'),
+ W('thief / thieves','ladrón / ladrones','The thieves escaped in a red car.')
+],
+n6b:[
+ L('narr','The Don runs to the port with a suitcase. His white boat is ready. You jump into the little red car.','El Don corre al puerto con una maleta. Su barco blanco está preparado. Saltas al pequeño coche rojo.'),
+ C('Carla gets in. What do you say?',[ok('Hold on tight! This is going to be fast.','She laughs. "I trust you."',['trust',10]),no('Hold tight on! This is going be fast.','"Hold on tight!" and "going to be".')]),
+ FX('crash'),
+ L('narr','You drive down the hill, through the market, past the church, under the washing lines… the route you practised!','Bajas la colina, cruzas el mercado, pasas la iglesia, por debajo de la ropa tendida… ¡la ruta que practicaste!'),
+ IF('f_forgive',1,[L('narr','At the bottom of the hill, Zia Rosa’s old van is blocking the other road. Nico is driving it! "I told you, amico!"','Al final de la cuesta, la vieja furgoneta de Zia Rosa bloquea la otra calle. ¡La conduce Nico! "¡Te lo dije, amigo!"')],[L('narr','At the bottom of the hill you see Nico on his scooter. He waves at you… and then he follows the Don’s men to stop them. Maybe he wants to show you something.','Al final de la cuesta ves a Nico en su moto. Te saluda… y luego sigue a los hombres del Don para pararlos. Quizá quiere demostrarte algo.')]),
+ G('Complete.','You have practised this route so many times that you','drive it with your eyes closed.',['could','can’t','mustn’t'],'could','Could = would be able to.'),
+ L('narr','You stop the car in front of the boat. The Don can’t pass. Blue lights arrive behind you.','Paras el coche delante del barco. El Don no puede pasar. Las luces azules llegan detrás de ti.'),
+ L('greco','Don Salvatore, you are under arrest.','Don Salvatore, queda usted detenido.'),
+ FX('heart'),
+ W('under arrest','detenido','You are under arrest!')
+],
+n6c:[
+ L('greco','The phone has everything: the sale of the real diamond, the insurance, the plan. Good work, Héctor.','El móvil lo tiene todo: la venta del diamante real, el seguro, el plan. Buen trabajo, Héctor.'),
+ C('Ask Greco.',[ok('What is going to happen to my crew?','"Nothing. You helped the police. You are free."',['heat',-20]),no('What it is going to happen to my crew?','Question order: What is going to happen…?')]),
+ L('greco','The real Blue Star was found in Switzerland. It will be returned to the museum next week.','La Estrella Azul auténtica se encontró en Suiza. Será devuelta al museo la semana que viene.'),
+ G('Complete.','The diamond will','returned to the museum.',['be','been','being'],'be','Future passive: will be + past participle.'),
+ L('greco','And Héctor… the police need a good driver for special jobs. Are you interested?','Y Héctor… la policía necesita un buen conductor para trabajos especiales. ¿Le interesa?'),
+ C('Answer her.',[ok('I’ll think about it. But first, I need a holiday.','Greco laughs for the first time.'),no('I will thinking about it.','After will: base verb.')]),
+ W('to return','devolver','Please return the book next week.'),
+ T('Complete: The diamond ___ found in Switzerland.','Passive past.','was','was + past participle')
+],
+n6d:[
+ L('narr','Sunset at the castle. The sea is pink and gold. Carla, Nico and Zia Rosa are with you.','Atardecer en el castillo. El mar está rosa y dorado. Carla, Nico y Zia Rosa están contigo.'),
+ L('nico','The museum is paying a reward to the person who found the Don’s phone. Fifty thousand euros!','¡El museo va a pagar una recompensa a quien encontró el móvil del Don! ¡Cincuenta mil euros!'),
+ L('carla','It was a team. We share it.','Fue un equipo. Lo compartimos.'),
+ L('narr','Before you decide, remember your story:','Antes de decidir, recuerda tu historia:'),
+ IF('f_money',1,[L('narr','You took the job for the money.','Aceptaste el trabajo por el dinero.')],[L('narr','You took the job for your friend Nico.','Aceptaste el trabajo por tu amigo Nico.')]),
+ IF('f_greco',1,[L('narr','You told Inspector Greco the truth.','Le dijiste la verdad a la inspectora Greco.')],[L('narr','You lied to Inspector Greco.','Le mentiste a la inspectora Greco.')]),
+ IF('f_secret',1,[L('narr','You kept Nico’s secret from Carla.','Le ocultaste a Carla el secreto de Nico.')],[L('narr','You told Carla about Nico’s secret.','Le contaste a Carla el secreto de Nico.')]),
+ IF('f_forgive',1,[L('narr','You forgave Nico.','Perdonaste a Nico.')],[L('narr','You didn’t forgive Nico.','No perdonaste a Nico.')]),
+ B('Your last choice: what do you do next?',[
+  D('I’m going to stay in Naples and work with Inspector Greco.',{f_end:1},null,[
+   IF('f_greco',1,[L('greco','I knew it at the castle, Héctor. You’re an honest man in a dishonest job. Welcome to the team.','Lo supe en el castillo, Héctor. Es un hombre honesto en un trabajo deshonesto. Bienvenido al equipo.')],[L('greco','You lied to me once, Héctor. Don’t do it again. Your first job is on Monday.','Me mintió una vez, Héctor. No lo vuelva a hacer. Su primer trabajo es el lunes.')]),
+   IF('trust',60,[L('carla','Naples needs a good driver. And I need someone to argue with.','Nápoles necesita un buen conductor. Y yo necesito a alguien con quien discutir.')],[L('carla','A police driver… Don’t ever stop me in the street, OK?','Conductor de la policía… Ni se te ocurra pararme por la calle, ¿vale?')]),
+   L('narr','ENDING 1 of 3: THE HONEST DRIVER. Play again and choose differently to see the other endings!','FINAL 1 de 3: EL CONDUCTOR HONESTO. ¡Vuelve a jugar y elige distinto para ver los otros finales!')]),
+  D('Let’s open a driving school in Naples… for honest drivers!',{f_end:2},null,[
+   IF('f_forgive',1,[L('nico','Ha! The Naples Job Driving School! I’ll teach parking. Badly.','¡Ja! ¡La autoescuela The Naples Job! Yo enseñaré a aparcar. Mal.')],[L('nico','Can I… can I work there too? I can clean the cars.','¿Puedo… puedo trabajar ahí también? Puedo limpiar los coches.'),L('narr','You look at Nico for a long time. Then you give him the keys.','Miras a Nico durante mucho rato. Luego le das las llaves.')]),
+   L('rosa','And every student eats at my pizzeria. That’s the rule!','Y todos los alumnos comen en mi pizzería. ¡Esa es la regla!'),
+   L('narr','ENDING 2 of 3: THE CREW. Play again and choose differently to see the other endings!','FINAL 2 de 3: LA BANDA. ¡Vuelve a jugar y elige distinto para ver los otros finales!')],['trust',20]),
+  D('I’m going home to Madrid. With a big story to tell.',{f_end:3},null,[
+   IF('f_money',1,[L('narr','You take your share of the money. Twenty years ago you came for money too. This time it feels different.','Coges tu parte del dinero. Hace veinte años también viniste por dinero. Esta vez se siente diferente.')],[L('narr','You give your share to Zia Rosa for a new wood oven. You came for a friend, not for money.','Le das tu parte a Zia Rosa para un horno de leña nuevo. Viniste por un amigo, no por dinero.')]),
+   IF('f_secret',1,[L('narr','At the airport you get a message from Carla: "Next time, tell me the truth. Safe trip, driver."','En el aeropuerto recibes un mensaje de Carla: «La próxima vez, dime la verdad. Buen viaje, conductor.»')],[L('narr','At the airport you get a message from Carla: "Thank you for always telling me the truth. See you soon, driver."','En el aeropuerto recibes un mensaje de Carla: «Gracias por decirme siempre la verdad. Hasta pronto, conductor.»')]),
+   L('narr','ENDING 3 of 3: BACK TO MADRID. Play again and choose differently to see the other endings!','FINAL 3 de 3: DE VUELTA A MADRID. ¡Vuelve a jugar y elige distinto para ver los otros finales!')])
+ ]),
+ W('reward','recompensa','There is a reward for the lost dog.'),
+ R(6)
+],
+/* ---------- free visits ---------- */
+free_castle:[
+ L('narr','The old castle on the sea. Fishermen, cats and a little café.','El viejo castillo sobre el mar. Pescadores, gatos y una pequeña cafetería.'),
+ C('Order a coffee.',[ok('Could I have an espresso, please?','"Subito!" It arrives in ten seconds.'),no('Could I having an espresso?','After could: base verb.')]),
+ W('fisherman','pescador','The fishermen go out early in the morning.')
+]
+};
+
+const PEOPLE={
+ me:{n:'Héctor',c:'#2f3e66',i:'H',fg:'#fff'}, nico:{n:'Nico',c:'#6b4a2c',i:'N',fg:'#fff'}, carla:{n:'Carla',c:'#b0442f',i:'C',fg:'#fff'},
+ salvatore:{n:'Don Salvatore',c:'#2a2a33',i:'S',fg:'#fff'}, greco:{n:'Inspector Greco',c:'#7a8796',i:'G',fg:'#fff'}, rosa:{n:'Zia Rosa',c:'#f59ab9',i:'R'},
+ recep:{n:'Hotel receptionist',c:'#ffe6d3',i:'R'}, seller:{n:'Market seller',c:'#fff3c2',i:'M'}, guard:{n:'Museum guard',c:'#c9a6cf',i:'G'}, mech:{n:'Mechanic',c:'#9fd6cf',i:'M'},
+ phone:{n:'Phone call',c:'#fff3c2',i:'?'}, narr:{n:'',c:'#fffaf0',i:'·'}
+};
+const KEYBG={};
+const BG={};
+const DAYBG={};
+const AMB={hotel:'night',pizzeria:'cafe',market:'street',villa:'park',museum:'palace',port:'water',castle:'water',police:'office'};
+const VOX={me:[.8,.95],nico:[.95,1.05],carla:[1.25,1],salvatore:[.6,.8],greco:[1.1,.95],rosa:[1.3,1.05],recep:[1,1],seller:[1.1,1.1],guard:[.9,.95],mech:[.85,1],phone:[1,1],narr:[1,.92]};
+const PLACES=[
+ {id:'hotel',name:'Hotel Partenope',x:82,y:74,blurb:'An old hotel by the sea. Room 21 has a view of Vesuvius.'},
+ {id:'pizzeria',name:'Pizzeria Zia Rosa',x:36,y:74,blurb:'Red tables, a wood oven and the best pizza in Naples. The crew meets here.'},
+ {id:'market',name:'Old-town market',x:12,y:74,blurb:'Narrow streets, washing lines, lemons, fish and noise.'},
+ {id:'villa',name:'Don Salvatore’s villa',x:10,y:24,who:'salvatore',blurb:'A white villa on the hill, with cypress trees and a pool. Be careful here.'},
+ {id:'museum',name:'Royal Museum',x:20,y:44,unlock:2,blurb:'Marble, gold… and the Blue Star diamond in Room 7.'},
+ {id:'port',name:'The port',x:86,y:44,unlock:2,blurb:'Ships, cranes and a garage with very fast cars.'},
+ {id:'castle',name:'Castle by the sea',x:46,y:36,unlock:2,free:1,blurb:'An old castle on the water. Perfect for secret meetings.'},
+ {id:'police',name:'Police station',x:58,y:72,unlock:5,blurb:'Inspector Greco’s office. A very old coffee machine.'}
+];
+
+window.LIFE={smoke:[[65,9]],gulls:[[90,30,-2600,34],[70,36,-2200,28]],boats:[[42,45,700,90,'#e2574c'],[80,44,-500,80,'#3f7fc4']],glints:[[50,40],[62,46],[74,38],[86,42],[58,34],[92,36]],clouds:[[10,2,300,120],[55,3,-250,140]]};
+
+window.NOCHARS=true;window.ME_NAME='Héctor';
+(function(){const g=b=>`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g stroke="#4a3434" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`;
+window.ICONS={
+ me:g('<path d="M18,38 q0,-22 14,-24 q14,2 14,24 Z" fill="#3b3b45"/><path d="M26,16 q6,6 12,0" fill="none"/><path d="M6,40 q26,-10 52,0 q-26,10 -52,0 Z" fill="#3b3b45"/><path d="M18,34 h28" stroke="#c9a074" stroke-width="4"/>'),
+ nico:g('<path d="M12,38 q2,-20 22,-20 q18,0 20,14 Z" fill="#8b5a3c"/><path d="M10,38 h44 q6,0 4,4 h-48 Z" fill="#6b4a2c"/><circle cx="34" cy="18" r="3" fill="#6b4a2c"/>'),
+ carla:g('<ellipse cx="32" cy="36" rx="20" ry="15" fill="#f5cf55"/><path d="M12,36 l-4,0 M52,36 l4,0"/><path d="M32,21 q6,-10 16,-8 q-4,8 -16,8" fill="#7fb069"/>'),
+ salvatore:g('<circle cx="32" cy="40" r="15" fill="none" stroke="#c9a033" stroke-width="6"/><circle cx="32" cy="40" r="15" fill="none" stroke-width="2"/><path d="M24,22 l8,-12 l8,12 l-8,6 Z" fill="#b3403f"/>'),
+ greco:g('<path d="M10,34 q22,-28 44,0 Z" fill="#2c3a5e"/><path d="M8,34 h48 q0,8 -6,8 h-36 q-6,0 -6,-8 Z" fill="#1f2a44"/><path d="M28,22 l4,-4 l4,4 l-4,4 Z" fill="#f5cf55"/>'),
+ rosa:g('<path d="M10,16 L54,16 L32,56 Z" fill="#f5cf55"/><path d="M10,16 q22,-8 44,0" fill="#d9a05b"/><circle cx="26" cy="26" r="4" fill="#d94a3c"/><circle cx="38" cy="28" r="4" fill="#d94a3c"/><circle cx="32" cy="40" r="3.5" fill="#d94a3c"/><path d="M24,34 l2,2 M40,20 l2,2" stroke="#6a9a4a"/>'),
+ recep:g('<path d="M12,44 q0,-22 20,-22 q20,0 20,22 Z" fill="#f5cf55"/><path d="M8,44 h48 v6 h-48 Z" fill="#c9a074"/><path d="M32,22 v-6 M28,14 h8"/>'),
+ seller:g('<circle cx="32" cy="38" r="17" fill="#e2574c"/><path d="M24,20 q8,6 16,0 M32,22 v-8" fill="none" stroke="#3f7a3a" stroke-width="4"/>'),
+ guard:g('<path d="M32,8 L52,16 q0,26 -20,40 q-20,-14 -20,-40 Z" fill="#c9a033"/><path d="M32,22 l3,7 h7 l-6,5 l2,7 l-6,-4 l-6,4 l2,-7 l-6,-5 h7 Z" fill="#fffaf0" stroke-width="2"/>'),
+ mech:g('<path d="M14,50 L38,26" stroke-width="9"/><path d="M14,50 L38,26" stroke="#c9ced6" stroke-width="4"/><path d="M36,14 a10,10 0 1,0 14,14 l-6,-2 l-2,-6 Z" fill="#c9ced6"/>'),
+ phone:g('<rect x="18" y="8" width="28" height="48" rx="6" fill="#fffaf0"/><path d="M28,50 h8"/><path d="M26,20 h12 M26,27 h12 M26,34 h8" stroke-width="2.5"/>'),
+ narr:g('<circle cx="32" cy="32" r="22" fill="#fffaf0"/><path d="M32,14 L38,32 L32,50 L26,32 Z" fill="#b3403f"/><circle cx="32" cy="32" r="3" fill="#4a3434"/>')
+};})();
+
+const $=s=>document.querySelector(s);
+const A=p=>(window.SEOUL_ASSETS&&window.SEOUL_ASSETS[p])||p;
+const EMBED=/[?&]embed\b/.test(location.search);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------------- weather & time ---------------- */
+const SKY={clear:{day:'Sunny',night:'Clear',w:['sunny','soleado','It’s sunny today.']},cloudy:{day:'Cloudy',night:'Cloudy',w:['cloudy','nublado','It’s cloudy and grey.']},rain:{day:'Rainy',night:'Rainy',w:['rain','lluvia','It’s starting to rain.']},snow:{day:'Snowy',night:'Snowy',w:['snow','nieve','Look, it’s snowing!']}};
+const MONTH_T=CFG.monthT;
+function seoulNow(){const f=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'numeric',month:'numeric',hour12:false,timeZone:CFG.tz}).formatToParts(new Date());const g=k=>+f.find(x=>x.type===k).value;return{h:g('hour')%24+g('minute')/60,m:g('month')-1}}
+function phase(){const h=seoulNow().h;return h>=19||h<6?'night':(h<7.5||h>=17)?'dusk':'day'}
+function pickSky(){const m=seoulNow().m;const w=CFG.sky(m);let r=Math.random()*100;for(const k in w){r-=w[k];if(r<0)return k}return 'clear'}
+const WX={sky:'clear',t:4};
+function setSky(k,announce){WX.sky=k;const n=seoulNow(),ph=phase();let t=MONTH_T[n.m]+(ph==='day'?3:ph==='night'?-3:0);if(k==='snow')t=Math.min(t,-1);if(k==='rain')t=Math.max(t,2);WX.t=Math.round(t);
+ if(announce){toast({clear:ph==='day'?'The sun is out in '+CFG.city+'!':'The sky is clear tonight.',cloudy:'Clouds are coming…',rain:'It’s starting to rain!',snow:'It’s snowing in '+CFG.city+'!'}[k]);if(k==='rain'&&Math.random()<.4)sfx('thunder');const w=SKY[k].w;if(S&&!S.words.some(x=>x.en===w[0])){S.words.push({en:w[0],es:w[1],ko:w[2]});save();setTimeout(()=>{toast('New word: '+w[0]);sfx('word')},2300)}}
+ if(AU.ctx&&ambKind)ambient(ambKind);
+ if(S)hud()}
+function fill(t){const W={clear:['',''],cloudy:[' and it’s cloudy',', está nublado'],rain:[' and it’s raining',', está lloviendo'],snow:[' and it’s snowing',', está nevando']}[WX.sky];return t.replace('{T}',WX.t).replace('{WE}',W[1]).replace('{W}',W[0])}
+
+/* ---------------- sound: music, ambience, effects, voices ---------------- */
+const AU={ctx:null,mode:0};
+function initAudio(){if(AU.ctx){try{AU.ctx.resume()}catch(e){}return}try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const c=new Ctx();AU.ctx=c;
+ AU.master=c.createGain();AU.master.connect(c.destination);AU.music=c.createGain();AU.sfx=c.createGain();AU.amb=c.createGain();
+ AU.rev=c.createConvolver();AU.rev.buffer=impulse(c,2.6);const rg=c.createGain();rg.gain.value=.3;AU.rev.connect(rg);rg.connect(AU.master);
+ AU.music.connect(AU.master);AU.music.connect(AU.rev);AU.sfx.connect(AU.master);AU.sfx.connect(AU.rev);AU.amb.connect(AU.master);
+ AU.noise=noiseBuf(c);applyMode();startMusic();ambient('map')}catch(e){AU.ctx=null}}
+function impulse(c,d){const n=c.sampleRate*d,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
+function noiseBuf(c){const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;x[i]=w*.5+last*3}return b}
+function applyMode(){$('#sndBtn').textContent=['Sound on','Music off','Sound off'][AU.mode];if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.master.gain.setTargetAtTime(AU.mode===2?0:1,t,.1);AU.music.gain.setTargetAtTime(AU.mode===0?.12:0,t,.4);AU.sfx.gain.value=.55;AU.amb.gain.value=1}
+function tone(f,t0,dur,type,vol,dest,att){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol||.2,t0+(att||.006));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(dest||AU.sfx);o.start(t0);o.stop(t0+dur+.05);return o}
+function nburst(t0,dur,ft,freq,vol,dest,q){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;const f=c.createBiquadFilter();f.type=ft;f.frequency.value=freq;f.Q.value=q||1;const g=c.createGain();g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(f);f.connect(g);g.connect(dest||AU.sfx);s.start(t0,Math.random());s.stop(t0+dur+.05);return f}
+const mtf=m=>440*Math.pow(2,(m-69)/12);
+function sfx(k){if(!AU.ctx||AU.mode===2)return;const t=AU.ctx.currentTime+.02;
+ if(k==='ok'){tone(1047,t,.5,'sine',.22);tone(1319,t+.09,.6,'sine',.2)}
+ else if(k==='bad'){tone(196,t,.25,'triangle',.22);tone(165,t+.12,.35,'triangle',.18)}
+ else if(k==='word'){[1568,2093,2637].forEach((f,i)=>tone(f,t+i*.07,.35,'sine',.12))}
+ else if(k==='heart'){tone(659,t,.9,'sine',.18);tone(784,t+.16,1,'sine',.18);tone(1047,t+.32,1.4,'sine',.14);setMood('romance')}
+ else if(k==='twist'){[48,51,54,57].forEach(m=>tone(mtf(m),t,3,'sawtooth',.035,AU.sfx,.7));tone(55,t,2.6,'sine',.4,AU.sfx,.02);nburst(t,1.4,'lowpass',180,.7);setMood('drama')}
+ else if(k==='phone'){[0,.45].forEach(d=>{for(let i=0;i<6;i++)tone(140,t+d+i*.04,.04,'square',.05)});tone(1760,t+1,.3,'sine',.14);tone(2349,t+1.12,.4,'sine',.12)}
+ else if(k==='crash'){nburst(t,.7,'highpass',1400,.7);[2400,3100,3900,2800,3500].forEach((f,i)=>tone(f,t+.04+i*.05,.35,'sine',.1))}
+ else if(k==='heels'){for(let i=0;i<6;i++)nburst(t+i*.3,.05,'highpass',2600,.8,AU.sfx,2)}
+ else if(k==='tear'){const f=nburst(t,1,'bandpass',700,.8,AU.sfx,2);f.frequency.linearRampToValueAtTime(3200,t+1)}
+ else if(k==='door'){const o=tone(120,t,1,'sawtooth',.04);o.frequency.linearRampToValueAtTime(70,t+1);[523,659,784,1047].forEach((f,i)=>tone(f,t+.8+i*.12,1.4,'sine',.1))}
+ else if(k==='musicbox'){[76,79,84,83,79,76,74,76,79,72].forEach((m,i)=>tone(mtf(m+12),t+i*.3,.9,'sine',.09))}
+ else if(k==='msg'){tone(1760,t,.25,'sine',.13);tone(2349,t+.12,.35,'sine',.11)}
+ else if(k==='thunder'){nburst(t,3,'lowpass',110,1.2)}
+ else if(k==='step'){for(let i=0;i<6;i++)nburst(t+i*.22,.06,'bandpass',500,.25,AU.sfx,1.5)}
+ else if(k==='gasp'){const o=tone(620,t,.4,'sine',.25);o.frequency.linearRampToValueAtTime(900,t+.15);tone(1100,t+.08,.3,'sine',.12)}
+ else if(k==='laugh'){for(let i=0;i<5;i++){tone(880+i*60,t+i*.12,.18,'sine',.1);tone(1320+i*80,t+i*.12,.14,'sine',.06)}}
+ else if(k==='knock'){for(let i=0;i<3;i++)nburst(t+i*.2,.06,'bandpass',800,.6,AU.sfx,3)}
+ else if(k==='sigh'){const f=nburst(t,1.2,'bandpass',500,.5,AU.sfx,.8);f.frequency.linearRampToValueAtTime(300,t+1.2)}
+}
+let ambKind=null,ambNodes=[],ambTimer=null;
+function ambient(kind){if(!AU.ctx)return;ambKind=kind;ambNodes.forEach(n=>{try{n.stop()}catch(e){}});ambNodes=[];const c=AU.ctx;
+ const layer=(type,freq,vol,q,lfo)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q||.7;const g=c.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(AU.amb);if(lfo){const o=c.createOscillator(),og=c.createGain();o.frequency.value=lfo;og.gain.value=vol*.6;o.connect(og);og.connect(g.gain);o.start();ambNodes.push(o)}s.start(0,Math.random()*1.5);ambNodes.push(s)};
+ const street=[['lowpass',480,.07,.7,.13],['bandpass',430,.05,1.3,.31]];
+ ({map:[['lowpass',320,.05,.7,.09]],street,hongdae:street,cafe:[['bandpass',520,.045,1.4,.23],['lowpass',260,.035]],office:[['lowpass',200,.04],['bandpass',480,.02,1.5,.2]],night:[['lowpass',260,.06,.6,.07]],water:[['bandpass',1400,.1,.5,.2],['lowpass',500,.06]],palace:[['lowpass',380,.035,.6,.08]],park:[['lowpass',380,.04,.6,.1],['bandpass',1200,.02,.5]]}[kind]||[]).forEach(a=>layer(...a));
+ if(WX.sky==='rain'){layer('highpass',1800,.08);layer('lowpass',700,.05)}
+ if(WX.sky==='snow')layer('lowpass',330,.035,.6,.05);
+ clearTimeout(ambTimer);(function ev(){ambTimer=setTimeout(()=>{if(AU.ctx&&AU.mode<2&&!$('#game').hidden)ambEvent(ambKind);ev()},2200+Math.random()*5000)})()}
+function ambEvent(k){const t=AU.ctx.currentTime+.02,r=Math.random(),A=AU.amb;
+ if(k==='street'||k==='map'||k==='hongdae'){
+  if(r<.2){tone(392,t,.22,'square',.025,A);tone(392,t+.28,.3,'square',.025,A)}
+  else if(r<.38){tone(2093,t,.6,'sine',.04,A);tone(2093,t+.16,.6,'sine',.035,A)}
+  else if(r<.58){const o=tone(110,t,1.8,'sawtooth',.02,A,.3);o.frequency.linearRampToValueAtTime(190,t+1.6)}
+  else if(r<.78){for(let i=0;i<5;i++)nburst(t+i*.35,.05,'bandpass',700,.08,A,1.2)}
+  else if(k==='hongdae'){[[57,61,64,69],[55,59,62,67],[53,57,60,65]][Math.floor(Math.random()*3)].forEach((m,i)=>tone(mtf(m),t+i*.035,1.8,'triangle',.05,A))}
+  else{const o=tone(660,t,.9,'sine',.03,A);o.frequency.linearRampToValueAtTime(520,t+.9)}}
+ else if(k==='cafe'){if(r<.5){tone(2700+Math.random()*900,t,.4,'sine',.035,A);tone(3400,t+.07,.3,'sine',.025,A)}else if(r<.75)nburst(t,1.6,'highpass',3200,.07,A)}
+ else if(k==='office'){if(r<.5)for(let i=0;i<8;i++)nburst(t+i*.09,.03,'highpass',3000,.05,A,2);else if(r<.7)tone(1318,t,.6,'sine',.03,A)}
+ else if(k==='night'){if(r<.5)nburst(t,2.5,'lowpass',380,.07,A);else if(r<.65){const o=tone(500,t,1.2,'sine',.015,A);o.frequency.linearRampToValueAtTime(380,t+1.2)}}
+ else if(k==='palace'||k==='park'){for(let i=0;i<3;i++){const o=tone(2800+Math.random()*900,t+i*.12,.1,'sine',.03,A);o.frequency.linearRampToValueAtTime(3900,t+i*.12+.08)}}
+ else if(k==='water'){if(r<.4)tone(1800+Math.random()*1200,t,.15,'sine',.02,A)}}
+let mood='calm',beat=0,nextT=0;
+const MOODS={calm:{bpm:72,ch:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]]},drama:{bpm:56,ch:[[57,60,64],[53,57,60],[50,53,57],[52,56,59]]},romance:{bpm:64,ch:[[53,57,60],[55,59,62],[52,55,59],[57,60,64]]},tension:{bpm:48,ch:[[48,51,55],[47,50,54],[46,49,53],[45,48,52]]},happy:{bpm:88,ch:[[60,64,67],[65,69,72],[62,65,69],[67,71,74]]},sad:{bpm:52,ch:[[57,60,64],[55,58,62],[53,57,60],[52,55,59]]}};
+function setMood(m){mood=m}
+function startMusic(){const c=AU.ctx;nextT=c.currentTime+.3;setInterval(()=>{if(!AU.ctx)return;while(nextT<c.currentTime+.4){playBeat(nextT);nextT+=60/MOODS[mood].bpm/2}},100)}
+function playBeat(t){const M=MOODS[mood],bar=Math.floor(beat/8)%4,b=beat%8,ch=M.ch[bar];
+ if(b===0){tone(mtf(ch[0]-12),t,3,'sine',.16,AU.music,.04);if(mood==='drama')tone(mtf(ch[0]-24),t,3.5,'triangle',.06,AU.music,.3)}
+ const arp=[0,1,2,1,0,2,1,2];tone(mtf(ch[arp[b]]+12),t,1.3,'triangle',.06,AU.music,.01);
+ if(mood!=='drama'&&(b===3||b===6)&&Math.random()<.5){const p=[72,74,76,79,81];tone(mtf(p[Math.floor(Math.random()*5)]+12),t,1.1,'sine',.045,AU.music)}
+ beat++}
+
+const INTERJ=/^(Omo|Aigoo|Ahh*|Ohh*|Uhh*|Ehh*|Hmm+|Hah|Phew|Hohoho|What|Shh)[!?….]*/i;
+function say(text,who,force){if((AU.mode===2&&!force)||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/…/g,', '));const v=VOX[who]||VOX.narr;u.pitch=v[0];u.rate=v[1]*.92;const ko=false;u.lang=ko?'ko-KR':'en-US';const vs=speechSynthesis.getVoices(),vv=vs.find(x=>x.lang&&x.lang.startsWith(ko?'ko':'en'));if(vv)u.voice=vv;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------------- state ---------------- */
+let S=null;
+function load(){try{S=JSON.parse(localStorage.getItem(CFG.store))}catch(e){}if(!S||!S.words)S={ep:1,step:0,maxEp:1,words:[],hearts:Object.fromEntries(CFG.meters.map(m=>[m.k,m.start])),done:{},msgs:[],unread:0,at:EPISODES[0].missions[0].p}}
+function save(){try{localStorage.setItem(CFG.store,JSON.stringify(S))}catch(e){}}
+const EP=()=>EPISODES[S.ep-1];
+const mission=()=>EP().missions[S.step];
+function platMsg(type,data){if(EMBED){try{window.parent.postMessage({seoul:type,...data},'*')}catch(e){}}}
+
+const toastEl=$('#toast');let tt;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2400)}
+
+let scene=[],idx=0,place=null,curKey=null,isMission=false,rightWho=null;
+function hud(){
+ $('#wordsChip').textContent='Words '+S.words.length;
+ $('#wx').textContent=CFG.city+' · '+SKY[WX.sky][phase()==='day'?'day':'night']+' · '+WX.t+'°C';
+ $('#unread').hidden=!S.unread;$('#unread').textContent=S.unread;
+ $('#meters').innerHTML=CFG.meters.map(m=>`<div class="hr"><span>${esc(m.n)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,S.hearts[m.k]||0))}%;${m.col?'background:'+m.col:''}"></i></div></div>`).join('');
+ $('#epNum').textContent='Episode '+S.ep;$('#epTitle').textContent=EP().title;
+ const m=mission();$('#mtext').textContent=m?m.m:'Episode finished! Explore '+CFG.city+' or start the next episode from your notebook.';
+ const p=PLACES.find(p=>p.id===S.at)||PLACES[0];$('#me').style.left=p.x+'%';$('#me').style.top=p.y+'%';
+ const ph=phase();$('#night').style.opacity=ph==='night'?.32:ph==='dusk'?.12:0;$('#sceneTint').style.opacity=(place&&DAYBG[place.id]&&!KEYBG[curKey]&&ph!=='day')?(ph==='night'?.45:.15):0;
+ $('#pins').innerHTML=PLACES.map(p=>{const st=(p.unlock||1)>S.ep?'lock':m&&m.p===p.id?'now':(S.done[S.ep+':'+p.id]?'done':'');return `<button class="pin ${st}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="lb">${esc(p.name)}${st==='lock'?' · Ep '+p.unlock:''}</span><span class="dot"></span></button>`}).join('');
+}
+const world=$('#world'),stage=$('#stage');
+let panX=null,dragging=false;
+const isMob=()=>innerWidth<=760&&innerHeight>innerWidth;
+function setPan(x,anim){const W=stage.clientWidth,WW=world.clientWidth;panX=Math.min(0,Math.max(W-WW,x));world.style.transition=anim===false?'none':'';world.style.transform=`translate(${panX}px,0)`}
+function zoom(p,s){if(isMob()){if(p)setPan(stage.clientWidth/2-p.x/100*world.clientWidth);else if(panX===null){const q=PLACES.find(x=>x.id===S.at)||PLACES[0];setPan(stage.clientWidth/2-q.x/100*world.clientWidth)}return}
+ if(!p){world.style.transform='';return}const W=stage.clientWidth,H=stage.clientHeight;let tx=W/2-p.x/100*W*s,ty=H*.36-p.y/100*H*s;tx=Math.min(0,Math.max(W-W*s,tx));ty=Math.min(0,Math.max(H-H*s,ty));world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`}
+function closeAll(){['#card','#dlg','#side','#end'].forEach(s=>$(s).hidden=true);$('#scene').classList.remove('on')}
+function panelsOnly(){['#card','#side','#end'].forEach(x=>$(x).hidden=true)}
+
+function openCard(id){
+ const p=PLACES.find(x=>x.id===id);closeAll();const c=$('#card'),m=mission();
+ let action='',go=null;
+ if((p.unlock||1)>S.ep)action=`<p class="pen" style="font-size:22px">Opens in Episode ${p.unlock}</p>`;
+ else if(m&&m.p===p.id){go=()=>start(p,m.k,true);action=`<p style="margin:4px 0"><b>Mission:</b> ${esc(m.m)}</p>`}
+ else if(p.free&&S.ep>=1&&S.done['1:'+EPISODES[0].missions[0].p]){go=()=>start(p,'free_'+p.id,false)}
+ else if(S.done[S.ep+':'+p.id])action=`<p class="pen" style="font-size:22px">You were here today. Follow your mission!</p>`;
+ else action=`<p class="pen" style="font-size:22px">Not now… follow your mission!</p>`;
+ const face=p.who&&(p.unlock||1)<=S.ep+1?(window.ICONS&&ICONS[p.who]?`<div class="face" style="float:right;margin-left:10px;background:${PEOPLE[p.who].c}">${ICONS[p.who]}</div>`:`<img src="${A('img/'+p.who+'-face.jpg')}" alt="${esc(PEOPLE[p.who].n)}" style="float:right;width:64px;height:64px;border-radius:50%;border:2px solid var(--brown);margin-left:10px">`):'';
+ c.innerHTML=`${face}<h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p>${action}<div class="row">${go?'<button class="btn pri" id="goBtn">Go</button>':''}<button class="btn" id="cardX">Back</button></div>`;
+ c.hidden=false;zoom(p,1.6);
+ if(go)$('#goBtn').onclick=go;$('#cardX').onclick=()=>{c.hidden=true;zoom(null)};
+}
+function start(p,key,miss){window.__place=p.name;closeAll();S.at=p.id;save();place=p;curKey=key;isMission=miss;hud();zoom(p,2.3);sfx('step');
+ scene=SCENES[key].slice();idx=0;busy=false;ended=false;rightWho=null;setMood('calm');ambient(AMB[p.id]||'street');
+ let bgPath=KEYBG[key]||BG[p.id]||'';if(!KEYBG[key]&&DAYBG[p.id]&&phase()==='day'){bgPath=bgPath.replace('.jpg','-day.jpg')}const bg=A(bgPath)||'';const sc=$('#scene');sc.style.backgroundImage=bg?`url(${bg})`:'none';$('#chR').classList.remove('show','dim','speak');$('#chL').classList.remove('show','dim','speak');
+ curExpr=null;$('#chL').src=A('img/me.png');
+ setTimeout(()=>{sc.classList.add('on');$('#chL').classList.add('show');step()},bg?600:900)}
+const EXPR=[];let curExpr=null,rightExpr=null;
+const CHAR_EXPR={};
+function cast(who,expr){const Lc=$('#chL'),R=$('#chR');
+ if(who==='me'&&expr&&EXPR.includes(expr)&&curExpr!==expr){curExpr=expr;Lc.src=A('img/me-'+expr+'.jpg')}
+ else if(who==='me'&&!expr&&curExpr){curExpr=null;Lc.src=A('img/me.png')}
+ if(who&&who!=='me'&&PEOPLE[who]&&PEOPLE[who].img){
+  if(who!==rightWho){const had=!!rightWho;rightWho=who;rightExpr=null;R.classList.remove('show');setTimeout(()=>{const hasEx=expr&&CHAR_EXPR[who]&&CHAR_EXPR[who].includes(expr);R.src=A('img/'+who+(hasEx?'-'+expr:'')+( hasEx?'.jpg':'.png'));R.alt=PEOPLE[who].n;R.classList.add('show')},had?200:0);if(expr)rightExpr=expr}
+  else if(expr&&CHAR_EXPR[who]&&CHAR_EXPR[who].includes(expr)&&rightExpr!==expr){rightExpr=expr;R.src=A('img/'+who+'-'+expr+'.jpg')}
+  else if(!expr&&rightExpr){rightExpr=null;R.src=A('img/'+who+'.png')}}
+ Lc.classList.toggle('speak',who==='me');Lc.classList.toggle('dim',!!rightWho&&who===rightWho);
+ R.classList.toggle('speak',!!rightWho&&who===rightWho);R.classList.toggle('dim',who==='me')}
+function face(k){const P=PEOPLE[k];return `<div class="face" style="background:${P.c};color:${P.fg||'#5b3a2c'}">${window.ICONS&&ICONS[k]?ICONS[k]:P.img?`<img src="${A('img/'+k+'-face.jpg')}" alt="">`:P.i}</div>`}
+let busy=false,ended=false;
+const next=()=>{if(busy||ended)return;idx++;step()};
+function nextBtn(){return `<div class="row"><span style="flex:1"></span><button class="btn pri sm" id="nx">Next →</button></div>`}
+function step(){
+ const d=$('#dlg');
+ if(idx>=scene.length){finish();return}
+ const s=scene[idx];
+ if(s.type==='sfx'){sfx(s.k);busy=true;d.querySelectorAll('button').forEach(b=>b.disabled=true);setTimeout(()=>{busy=false;next()},s.k==='twist'?700:300);return}
+ if(s.type==='weather'){setSky(s.k,true);next();return}
+ if(s.type==='msg'){if(!S.msgs.some(m=>m.text===s.text)){S.msgs.push({from:s.from,text:s.text,es:s.es,reply:s.reply||null,answered:false});S.unread++;save();hud()}sfx('phone');toast('New message from '+PEOPLE[s.from].n);next();return}
+ cast(s.type?(s.type==='word'?null:'me'):s.who,s.ex);
+ if(!s.type){
+  const text=fill(s.text),m=text.match(INTERJ);
+  d.innerHTML=`${face(s.who)}<div class="body"><div class="who">${esc(PEOPLE[s.who].n||'')}</div><div class="txt">${esc(text)}</div><p class="es" hidden>${esc(fill(s.es))}</p><div class="row"><button class="btn sm" id="sp">Listen</button><button class="btn sm" id="esB">En español</button><span style="flex:1"></span><button class="btn pri sm" id="nx">Next →</button></div></div>`;
+  $('#sp').onclick=()=>say(text,s.who,true);$('#esB').onclick=()=>{d.querySelector('.es').hidden^=1};$('#nx').onclick=next;
+  /* auto-interjection disabled — interferes with music */
+ } else if(s.type==='choice'||s.type==='gap'||s.type==='branch'){
+  const opts=s.type==='gap'?s.opts.map(o=>({t:o,ok:o===s.ans,fb:o===s.ans?s.fb:'Not quite. Try again! '+s.fb})):s.type==='branch'?s.opts.map(o=>({...o,ok:1,fb:''})):s.opts;
+  const q=s.type==='gap'?`${esc(s.before)} <b style="border-bottom:2px solid var(--pink2);padding:0 30px"> </b> ${esc(s.after)}`:'';
+  d.innerHTML=`${face('me')}<div class="body"><div class="who">${s.dec?'<span class=\"decTag\">Story choice</span> ':'You · '}${esc(s.prompt)}</div>${q?`<div class="txt">${q}</div>`:''}<div class="opts">${opts.map((o,i)=>`<button class="opt${s.dec?' dec':''}" data-i="${i}">${esc(o.t)}</button>`).join('')}</div><div id="fbx"></div></div>`;
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];
+   if(s.type==='branch'){if(o.set){Object.assign(S.hearts,o.set);save()}if(o.note)setTimeout(()=>toast('✦ '+o.note),350);if(o.heart){S.hearts[o.heart[0]]=(S.hearts[o.heart[0]]||0)+o.heart[1];save();hud();sfx('heart')}scene.splice(idx+1,0,...o.then);say(o.t.replace(/[""]/g,''),'me');next();return}
+   d.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad'));b.classList.add(o.ok?'ok':'bad');
+   $('#fbx').innerHTML=`<div class="fb ${o.ok?'ok':'bad'}">${esc(o.fb)}</div>`+(o.ok?nextBtn():'');
+   if(o.ok){sfx('ok');say(o.t,'me');if(o.heart&&!b.dataset.h){S.hearts[o.heart[0]]+=o.heart[1];b.dataset.h=1;save();toast(CFG.meterIcon+' '+(o.heart[1]>0?'+':'')+o.heart[1]+' '+(CFG.meters.find(m=>m.k===o.heart[0])||{n:o.heart[0]}).n);if(o.heart[1]>0)sfx('heart');hud()}$('#nx').onclick=next}else sfx('bad')});
+ } else if(s.type==='order'){
+  let built=[];const bank=s.words.map((w,i)=>({w,i})).sort(()=>Math.random()-.5);
+  const draw=()=>{d.innerHTML=`${face('me')}<div class="body"><div class="who">You · ${esc(s.prompt)}</div><div class="tiles built">${built.map((t,k)=>`<button class="tile" data-k="${k}">${esc(t.w)}</button>`).join('')}</div><div class="tiles bank" style="margin-top:6px">${bank.filter(t=>!built.includes(t)).map(t=>`<button class="tile" data-i="${t.i}">${esc(t.w)}</button>`).join('')}</div><div id="fbx"></div></div>`;
+   d.querySelectorAll('.bank .tile').forEach(b=>b.onclick=()=>{built.push(bank.find(t=>t.i===+b.dataset.i));draw()});
+   d.querySelectorAll('.built .tile').forEach(b=>b.onclick=()=>{built.splice(+b.dataset.k,1);draw()});
+   if(built.length===s.words.length){const ok=built.every((t,k)=>t.i===k);$('#fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?esc(s.fb):'Not quite. Tap a word to take it back and try again.'}</div>`+(ok?nextBtn():'');if(ok){sfx('ok');say(s.words.join(' '),'me');$('#nx').onclick=next}else sfx('bad')}};
+  draw();
+ } else if(s.type==='word'){
+  if(!S.words.some(w=>w.en===s.en)){S.words.push({en:s.en,es:s.es,ko:s.ex||''});save();hud();toast('New word: '+s.en);platMsg('vocab',{en:s.en,es:s.es})}sfx('word');
+  d.innerHTML=`${face('narr')}<div class="body"><div class="who">New word for your notebook</div><div class="word"><div style="flex:1"><b>${esc(s.en)}</b><div>${esc(s.es)}</div>${s.ex?`<div style="font-style:italic;color:var(--muted);font-size:14px">${esc(s.ex)}</div>`:''}</div><span class="pen" style="font-size:24px">+1</span></div><div class="row"><button class="btn sm" id="sp">Listen</button><span style="flex:1"></span><button class="btn pri sm" id="nx">Next →</button></div></div>`;
+  $('#sp').onclick=()=>say(s.en,'narr',true);$('#nx').onclick=next;
+ } else if(s.type==='type'){
+  d.innerHTML=`${face('me')}<div class="body"><div class="who">You · Type your answer</div><div class="txt">${esc(s.prompt)}</div>${s.context?`<p class="es">${esc(s.context)}</p>`:''}<div class="tin"><input type="text" id="tin" placeholder="Type in English…" autocomplete="off" spellcheck="false"><button class="btn pri sm" id="tgo">Check</button></div><div id="fbx"></div></div>`;
+  let tries=0;const check=()=>{const v=$('#tin').value.trim().toLowerCase(),ans=s.ans.split('|').map(a=>a.trim().toLowerCase());
+   if(ans.some(a=>a===v)){sfx('ok');$('#fbx').innerHTML=`<div class="fb ok">${esc(s.fb||'Perfect!')}</div>`+nextBtn();$('#nx').onclick=next}
+   else{tries++;if(tries>=3){sfx('word');$('#fbx').innerHTML=`<div class="fb ok">The answer is: <b>${esc(s.ans.split('|')[0])}</b></div>`+nextBtn();$('#nx').onclick=next}else{sfx('bad');$('#fbx').innerHTML=`<div class="fb bad">Not quite. Try again! (${3-tries} left)</div>`}}};
+  $('#tgo').onclick=check;$('#tin').onkeydown=e=>{if(e.key==='Enter')check()};setTimeout(()=>{const e=$('#tin');if(e)e.focus()},300);
+ } else if(s.type==='review'){
+  const pool=S.words.slice().sort(()=>Math.random()-.5).slice(0,s.count||6);let qi=0,score=0;
+  const showQ=()=>{if(qi>=pool.length){sfx(score>=pool.length-1?'ok':'word');
+   d.innerHTML=`${face('narr')}<div class="body"><div class="who">Episode review</div><div class="txt">You got <b>${score}/${pool.length}</b> correct!</div>${nextBtn()}</div>`;$('#nx').onclick=next;return}
+   const w=pool[qi],opts=[w.es];while(opts.length<3){const r=S.words[Math.floor(Math.random()*S.words.length)].es;if(!opts.includes(r))opts.push(r)}opts.sort(()=>Math.random()-.5);
+   d.innerHTML=`${face('narr')}<div class="body"><div class="who">Review · ${qi+1}/${pool.length}</div><div class="txt">What is <b>"${esc(w.en)}"</b> in Spanish?</div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fbx"></div></div>`;
+   d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=opts[+b.dataset.i]===w.es;d.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad'));b.classList.add(ok?'ok':'bad');
+    if(ok){score++;sfx('ok')}else sfx('bad');$('#fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?'Correct!':'The answer is: '+w.es}</div>`;setTimeout(()=>{qi++;showQ()},ok?800:1500)})};
+  showQ();
+ } else if(s.type==='cond'){
+  const val=S.hearts[s.heart]||0;const branch=val>=s.min?s.then:s.else;
+  if(branch&&branch.length)scene.splice(idx+1,0,...branch);next();return;
+ }
+ d.hidden=false;
+}
+function finish(){
+ if(ended)return;ended=true;
+ $('#dlg').hidden=true;$('#scene').classList.remove('on');$('#chL').classList.remove('show');$('#chR').classList.remove('show');
+ setMood('calm');ambient('map');
+ let epEnd=false;
+ if(isMission){S.done[S.ep+':'+place.id]=1;S.step++;if(S.step>=EP().missions.length){epEnd=true;S.maxEp=Math.max(S.maxEp,Math.min(EPISODES.length,S.ep+1));S.finished=S.finished||{};S.finished[S.ep]=1;platMsg('done',{ep:S.ep,words:S.words.length,hearts:S.hearts})}}
+ save();hud();zoom(null);
+ if(epEnd)endCard();else toast(isMission?'Mission complete!':'Nice visit!');
+}
+function endCard(){const e=$('#end'),E=EP(),last=S.ep>=EPISODES.length;sfx('twist');
+ e.innerHTML=`<div class="pen" style="font-size:26px">${last?'The end':'To be continued…'}</div><h2>End of Episode ${S.ep}</h2>${E.img&&window.ICONS&&ICONS[E.img]?`<div class="face" style="margin:0 auto;width:110px;height:110px;padding:14px;background:${PEOPLE[E.img].c}">${ICONS[E.img]}</div>`:E.img?`<img src="${A('img/'+E.img+'-face.jpg')}" alt="" style="height:120px;width:120px;border-radius:50%;border:2px solid var(--brown);object-fit:cover">`:''}<p>${esc(E.teaser)}</p><div class="row" style="justify-content:center;margin:12px 0"><span class="tag">${S.words.length} words</span>${CFG.meters.map(m=>`<span class="tag" style="background:var(--peach)">${esc(m.n)} ${S.hearts[m.k]}</span>`).join('')}</div><div class="row" style="justify-content:center">${last?'':`<button class="btn pri" id="nextEp">Start Episode ${S.ep+1}</button>`}<button class="btn" id="endX">Explore ${esc(CFG.city)}</button></div>`;
+ e.hidden=false;$('#endX').onclick=()=>e.hidden=true;const n=$('#nextEp');if(n)n.onclick=()=>{goEp(S.ep+1)}}
+function goEp(n){S.ep=n;S.step=0;S.done={};save();closeAll();zoom(null);hud();toast('Episode '+n+': '+EP().title);sfx('door');setTimeout(()=>{if($('#dlg').hidden&&$('#card').hidden&&mission())openCard(mission().p)},700)}
+
+function phone(){
+ panelsOnly();S.unread=0;save();hud();const p=$('#side');
+ const body=S.msgs.length?S.msgs.slice().reverse().map(m=>{const i=S.msgs.indexOf(m);return `<div class="bub"><small>${esc(PEOPLE[m.from].n)}</small>${esc(m.text)}<small class="es" hidden>${esc(m.es)}</small></div>`+(m.reply?(m.answered?`<div class="bub me">${esc(m.reply.find(r=>r.ok).t)}</div>`:`<div class="opts">${m.reply.map((r,k)=>`<button class="opt" data-m="${i}" data-k="${k}">${esc(r.t)}</button>`).join('')}</div>`):'')}).join(''):'<p class="pen" style="font-size:22px">No messages yet.</p>';
+ p.innerHTML=`<header><b>Phone</b><div class="row"><button class="btn sm" id="pes">ES</button><button class="btn sm" id="px" aria-label="Close">✕</button></div></header><div class="sc">${body}</div>`;p.hidden=false;
+ $('#px').onclick=()=>p.hidden=true;$('#pes').onclick=()=>p.querySelectorAll('.es').forEach(e=>e.hidden^=1);
+ p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const m=S.msgs[+b.dataset.m],r=m.reply[+b.dataset.k];if(r.ok){m.answered=true;save();sfx('msg');toast('Sent!');phone()}else{b.classList.add('bad');sfx('bad');toast('Hmm… that sounds strange. Try again!')}});
+}
+function notebook(){
+ panelsOnly();const p=$('#side');
+ const eps=EPISODES.map((E,i)=>{const n=i+1,open=n<=S.maxEp;return `<div class="nb"><span style="text-align:left;color:var(--ink)"><b>${n}. ${esc(E.title)}</b>${S.finished&&S.finished[n]?' ✓':''}</span>${open?`<button class="btn sm" data-ep="${n}">${n===S.ep?'Restart':'Play'}</button>`:'<span>Locked</span>'}</div>`}).join('');
+ p.innerHTML=`<header><b>My notebook</b><button class="btn sm" id="px" aria-label="Close">✕</button></header><div class="sc"><div class="k" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Episodes</div>${eps}<div class="k" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:8px">My words (${S.words.length})</div>${S.words.length?S.words.slice().reverse().map(w=>`<div class="nb"><b>${esc(w.en)}</b><span>${esc(w.es)}</span></div>`).join(''):'<p class="pen" style="font-size:22px">Your new words will appear here.</p>'}<button class="btn sm" id="reset" style="margin-top:8px">Start the whole story again</button></div>`;
+ p.hidden=false;$('#px').onclick=()=>p.hidden=true;
+ p.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>goEp(+b.dataset.ep));
+ $('#reset').onclick=()=>{S=null;try{localStorage.removeItem(CFG.store)}catch(e){}load();closeAll();hud();zoom(null);toast('New start!')};
+}
+
+/* ---------------- wiring ---------------- */
+load();
+$('#world img').src=A('map.jpg');document.title=CFG.title;$('#bgblur').style.backgroundImage=`url(${A('map.jpg')})`;$('.door .frame').style.backgroundImage=`url(${A('map.jpg')})`;$('#chL').src=A('img/me.png');
+if(EMBED){$('#intro .top').hidden=true;addEventListener('message',e=>{if(e.data&&e.data.seoul==='open'&&AU.ctx)AU.ctx.resume()})}
+document.addEventListener('pointerdown',()=>{if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume()});
+$('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b)openCard(b.dataset.id)});
+$('#phoneBtn').onclick=phone;$('#nbBtn').onclick=notebook;
+$('#sndBtn').onclick=()=>{initAudio();AU.mode=(AU.mode+1)%3;applyMode();try{if(AU.mode===2)speechSynthesis.cancel()}catch(e){}};
+$('#closeBtn').onclick=()=>{if(EMBED){try{speechSynthesis.cancel()}catch(e){}if(AU.ctx)AU.ctx.suspend();window.parent.postMessage({seoul:'close'},'*');return}closeAll();zoom(null);$('#game').hidden=true;$('#intro').hidden=false;$('#door').classList.remove('open');ambient('map')};
+function fit(){const w=$('#wrap'),st=$('#stage'),W=w.clientWidth,H=w.clientHeight,m=isMob();document.body.classList.toggle('mob',m);
+ if(m){st.style.width=W+'px';st.style.height=H+'px';world.style.width=Math.max(W,H*16/9)+'px';world.style.height=H+'px';panX=null;zoom(null)}
+ else{st.style.height='';st.style.width=Math.min(W,H*16/9)+'px';world.style.width='';world.style.height='';world.style.transform=''}}
+try{const wrapObs=new ResizeObserver(()=>{if(!$('#game').hidden){fit();fxSize()}});wrapObs.observe($('#wrap'))}catch(er){}
+(function drag(){let sx=0,sp=0,moved=0,on=false;
+ stage.addEventListener('pointerdown',e=>{if(!isMob()||$('#scene').classList.contains('on')||!$('#side').hidden||e.target.closest('.sheet'))return;on=true;moved=0;sx=e.clientX;sp=panX||0});
+ addEventListener('pointermove',e=>{if(!on)return;const dx=e.clientX-sx;moved=Math.max(moved,Math.abs(dx));if(moved>6){dragging=true;setPan(sp+dx,false)}});
+ addEventListener('pointerup',()=>{on=false;setTimeout(()=>{dragging=false;world.style.transition=''},0)});
+ stage.addEventListener('click',e=>{if(dragging&&e.target.closest('.pin')){e.stopPropagation();e.preventDefault()}},true)})();
+function enter(){initAudio();sfx('door');$('#door').classList.add('open');setTimeout(()=>{$('#intro').hidden=true;$('#game').hidden=false;fit();fxSize();hud();const m=mission();if(m&&S.step===0)setTimeout(()=>openCard(m.p),400)},1100)}
+$('#door').onclick=enter;$('#openBtn').onclick=enter;
+$('#wx').onclick=()=>{const ks=Object.keys(SKY);setSky(ks[(ks.indexOf(WX.sky)+1)%ks.length],true)};
+(function weatherClock(){setTimeout(()=>{let k=pickSky();if(k===WX.sky)k=pickSky();if(k!==WX.sky&&!$('#game').hidden)setSky(k,true);else setSky(WX.sky);weatherClock()},(3+Math.random()*4)*60000)})();
+setInterval(()=>{if(!$('#game').hidden)hud()},60000);
+const fx=$('#fx'),cx=fx.getContext('2d');let P=[];
+function fxSize(){const r=fx.getBoundingClientRect(),dp=devicePixelRatio||1;fx.width=Math.max(1,r.width*dp);fx.height=Math.max(1,r.height*dp);cx.setTransform(dp,0,0,dp,0,0)}
+function fxLoop(){requestAnimationFrame(fxLoop);if($('#game').hidden)return;const W=fx.clientWidth,H=fx.clientHeight;if(!W)return;cx.clearRect(0,0,W,H);
+ if(WX.sky!=='clear'){cx.fillStyle=WX.sky==='snow'?'rgba(225,230,245,.16)':'rgba(90,95,120,.2)';cx.fillRect(0,0,W,H)}
+ if(WX.sky!=='rain'&&WX.sky!=='snow')return;
+ const n=WX.sky==='rain'?Math.round(W/5):Math.round(W/9);while(P.length<n)P.push({x:Math.random()*W,y:Math.random()*H,v:.6+Math.random()*.6,s:Math.random()*6});P.length=n;
+ if(WX.sky==='rain'){cx.strokeStyle='rgba(220,230,255,.55)';cx.lineWidth=1.2;cx.beginPath();for(const p of P){p.y+=14*p.v;p.x-=2*p.v;if(p.y>H){p.y=-12;p.x=Math.random()*W*1.1}cx.moveTo(p.x,p.y);cx.lineTo(p.x+3,p.y-13)}cx.stroke()}
+ else{cx.fillStyle='rgba(255,255,255,.92)';for(const p of P){p.y+=1.1*p.v;p.s+=.02;p.x+=Math.sin(p.s)*.6;if(p.y>H){p.y=-6;p.x=Math.random()*W}cx.beginPath();cx.arc(p.x,p.y,1.4+p.v*1.6,0,7);cx.fill()}}}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(fxLoop);
+setSky(Math.random()<.6?'clear':pickSky());
+addEventListener('resize',()=>{fit();fxSize();if(!$('#card').hidden||!$('#dlg').hidden){const p=PLACES.find(x=>x.id===S.at);zoom(p,$('#dlg').hidden?1.6:2.3)}});
+try{speechSynthesis.getVoices()}catch(e){}
+hud();
+
+}
+</script>
+<style id="anim">
+@keyframes chIn{from{translate:var(--from,-60px) 0;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes breathe{0%,100%{scale:1 1}50%{scale:1.008 1.016}}
+@keyframes talk{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes hop{0%,100%{translate:0 0}30%{translate:0 -28px}60%{translate:0 0}75%{translate:0 -8px}}
+@keyframes shake{0%,100%{translate:0 0}20%{translate:-9px 3px}40%{translate:8px -3px}60%{translate:-6px 2px}80%{translate:5px -1px}}
+#scene .ch{transform-origin:50% 100%}
+#scene .r{--from:60px}
+#scene .ch.show{animation:chIn .55s cubic-bezier(.2,.8,.3,1),breathe 3.4s ease-in-out .55s infinite}
+#scene .ch.show.speak{animation:chIn .55s cubic-bezier(.2,.8,.3,1),breathe 3.4s ease-in-out .55s infinite,talk .9s ease-in-out .55s infinite}
+#scene .ch.show.hop{animation:hop .7s ease-out}
+#stage.shake{animation:shake .45s ease-in-out}
+#life{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#life .puff{position:absolute;width:2.2%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff 0,#f3e9e6cc 45%,#fff0 70%);animation:puff 9s linear infinite;opacity:0}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:.85}100%{opacity:0;transform:translate(160%,-260%) scale(2.6)}}
+#life .gull{position:absolute;width:1.8%;animation:gull var(--d,26s) linear infinite}
+#life .gull svg{width:100%;animation:flap .5s ease-in-out infinite alternate;transform-origin:50% 60%}
+@keyframes flap{to{transform:scaleY(.35)}}
+@keyframes gull{from{transform:translateX(0)}to{transform:translateX(var(--dx,-900%))}}
+#life .boat{position:absolute;width:3.2%;animation:sail var(--d,60s) linear infinite alternate}
+#life .boat svg{width:100%;animation:bob 2.4s ease-in-out infinite}
+@keyframes sail{from{transform:translateX(0)}to{transform:translateX(var(--dx,600%))}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12%) rotate(2deg)}}
+#life .glint{position:absolute;width:.9%;aspect-ratio:1;background:radial-gradient(#fff 0,#fff8 35%,#fff0 70%);border-radius:50%;animation:glint var(--d,3s) ease-in-out infinite;opacity:0}
+@keyframes glint{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.3)}}
+#life .cloud{position:absolute;width:9%;height:2.6%;border-radius:99px;background:#fff9;filter:blur(3px);animation:cloud var(--d,90s) linear infinite alternate}
+@keyframes cloud{to{transform:translateX(var(--dx,120%))}}
+@media (prefers-reduced-motion:reduce){#life,#scene .ch,#stage{animation:none!important}#life *{animation:none!important}}
+</style>
+<script>
+(function(){
+const L=window.LIFE||null, w=document.getElementById('world');
+if(L&&w){const d=document.createElement('div');d.id='life';let h='';
+ const pos=(x,y,e='')=>`style="left:${x}%;top:${y}%;${e}"`;
+ (L.smoke||[]).forEach(([x,y])=>{for(let i=0;i<4;i++)h+=`<i class="puff" ${pos(x,y,`animation-delay:${i*2.25}s`)}></i>`});
+ (L.gulls||[]).forEach(([x,y,dx,dur],i)=>h+=`<i class="gull" ${pos(x,y,`--dx:${dx}%;--d:${dur}s;animation-delay:-${i*7}s`)}><svg viewBox="0 0 40 16"><path d="M2,12 Q11,2 20,11 Q29,2 38,12" fill="none" stroke="#3a3340" stroke-width="3" stroke-linecap="round"/></svg></i>`);
+ (L.boats||[]).forEach(([x,y,dx,dur,c],i)=>h+=`<i class="boat" ${pos(x,y,`--dx:${dx}%;--d:${dur}s;animation-delay:-${i*11}s`)}><svg viewBox="0 0 60 50"><path d="M30,4 L30,34 L50,34 Z" fill="#fffaf0" stroke="#3a3340" stroke-width="2.5" stroke-linejoin="round"/><path d="M28,10 L28,34 L12,34 Z" fill="${c||'#e2574c'}" stroke="#3a3340" stroke-width="2.5" stroke-linejoin="round"/><path d="M6,36 H54 L46,46 H14 Z" fill="#7a4a35" stroke="#3a3340" stroke-width="2.5" stroke-linejoin="round"/></svg></i>`);
+ (L.glints||[]).forEach(([x,y],i)=>h+=`<i class="glint" ${pos(x,y,`--d:${2.4+i%3*.9}s;animation-delay:${i*.7}s`)}></i>`);
+ (L.clouds||[]).forEach(([x,y,dx,dur])=>h+=`<i class="cloud" ${pos(x,y,`--dx:${dx}%;--d:${dur}s`)}></i>`);
+ d.innerHTML=h;const pins=document.getElementById('pins');w.insertBefore(d,pins||null)}
+if(typeof sfx==='function'){const o=sfx;window.sfx=function(k){try{
+ if(k==='crash'){const s=document.getElementById('stage');if(s){s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');setTimeout(()=>s.classList.remove('shake'),500)}}
+ if(k==='twist'||k==='heart'){const c=document.querySelector('#scene .ch.show.speak')||document.querySelector('#scene .ch.show');if(c){c.classList.remove('hop');void c.offsetWidth;c.classList.add('hop');setTimeout(()=>c.classList.remove('hop'),750)}}
+}catch(e){}return o.apply(this,arguments)}}
+})();
+</script>
+<style id="storymode">
+body.nochars #scene .ch{display:none!important}
+body.nochars .face{width:74px;height:74px;padding:4px;overflow:hidden;background:#fff3e3!important}
+body.nochars .face svg{width:100%;height:100%}
+#log{position:absolute;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));bottom:var(--lb,200px);z-index:8;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#log .ln{align-self:flex-start;max-width:78%;background:#fffaf0e6;border:1.5px solid var(--brown);border-radius:16px 16px 16px 4px;padding:6px 12px;font:400 15px/1.35 Fraunces,serif;color:var(--brown);animation:lnIn .35s ease-out}
+#log .ln.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:#ffe8efe6}
+#log .ln b{display:block;font:700 11px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#log .ln.o1{opacity:.92}#log .ln.o2{opacity:.55}
+@keyframes lnIn{from{opacity:0;transform:translateY(10px)}}
+#placeCard{position:absolute;left:50%;top:16%;transform:translate(-50%,0);z-index:9;background:#fffaf0;border:2px solid var(--brown);border-radius:18px;padding:14px 26px;text-align:center;box-shadow:0 10px 30px #3a1e2a40;pointer-events:none;opacity:0}
+#placeCard.on{animation:pc 2.6s ease-in-out forwards}
+#placeCard small{display:block;font:700 12px 'Plus Jakarta Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#placeCard b{font:500 30px Fraunces,serif;color:var(--brown)}
+@keyframes pc{0%{opacity:0;transform:translate(-50%,-14px) rotate(-2deg)}15%,80%{opacity:1;transform:translate(-50%,0) rotate(-1deg)}100%{opacity:0;transform:translate(-50%,-8px)}}
+#dlg .txt.typing{cursor:pointer}
+@media (max-width:700px){#log{display:none}}
+</style>
+<script>
+(function(){
+if(!window.NOCHARS)return;document.body.classList.add('nochars');
+const stage=document.getElementById('stage')||document.body,dlg=document.getElementById('dlg');
+const log=document.createElement('div');log.id='log';stage.appendChild(log);
+const pc=document.createElement('div');pc.id='placeCard';stage.appendChild(pc);
+let last=null,hist=[];const PEOPLE_ME=window.ME_NAME||'';
+const posLog=()=>{log.style.setProperty('--lb',(dlg.hidden?14:dlg.offsetHeight+24)+'px')};
+const renderLog=()=>{log.innerHTML=hist.slice(-2).map((h,i,a)=>`<div class="ln ${h.me?'me':''} ${a.length-i===2?'o2':'o1'}"><b>${h.who}</b>${h.txt}</div>`).join('');posLog()};
+let typing=null;
+let lastBody=null;
+new MutationObserver(()=>{if(dlg.hidden){posLog();return}
+ const body=dlg.querySelector('.body');if(!body||body===lastBody){posLog();return}lastBody=body;
+ if(last){hist.push(last);last=null;renderLog()}
+ const t=dlg.querySelector('.txt'),w=dlg.querySelector('.who');
+ if(t&&w&&dlg.querySelector('#sp')&&!dlg.querySelector('.opts,.tin,.tiles,.word')){
+  last={who:w.textContent,txt:t.innerHTML,me:w.textContent===(PEOPLE_ME||'')};
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const full=t.textContent;t.textContent='';t.classList.add('typing');let i=0;clearInterval(typing);
+   const done=()=>{clearInterval(typing);t.textContent=full;t.classList.remove('typing')};t.onclick=done;
+   typing=setInterval(()=>{i+=2;t.textContent=full.slice(0,i);if(i>=full.length)done()},18)}
+ }
+ posLog()}).observe(dlg,{childList:true,attributes:true,attributeFilter:['hidden']});
+const sc=document.getElementById('scene');
+new MutationObserver(()=>{if(sc.classList.contains('on')){hist=[];last=null;renderLog();
+  const at=(window.__S&&__S.at)||null;const n=document.querySelector('#pins .pin.now .lb, #pins .pin.sel .lb');
+  pc.innerHTML=`<small>${(document.getElementById('epNum')||{}).textContent||''}</small><b>${window.__place||''}</b>`;
+  if(window.__place){pc.classList.remove('on');void pc.offsetWidth;pc.classList.add('on')}}
+ else{hist=[];last=null;log.innerHTML=''}}).observe(sc,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',posLog);
+})();
+</script>
+<style>
+.decTag{display:inline-block;background:#4b2a4c;color:#ffe9b0;border-radius:99px;padding:2px 10px;margin-right:6px;font-size:11px;letter-spacing:.08em}
+#dlg .opt.dec{border:2px solid #c9a033;background:#fff8e1;font-weight:600}
+#dlg .opt.dec:hover{background:#ffefb8}
+</style>
+</body>
+</html>
